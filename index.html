@@ -1540,7 +1540,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v1.5 · Hold'em GTO Trainer</div>
+  <div class="version-foot" id="versionFoot">v1.6 · Hold'em GTO Trainer</div>
 </div>
 
 <script>
@@ -2710,6 +2710,24 @@
     return buildDealtHand(spot, chosen.r, chosen.c, chosen.lbl);
   }
 
+  // Uniform, spoiler-free slider scales & static presets by action type (never centered on optimalSize!)
+  function sizingConfigFor(s) {
+    if (s.sizeUnit === 'pct') {
+      return { min: 15, max: 150, step: 5, presets: [25, 33, 50, 75, 125], start: 50 };
+    }
+    if (s.sizeUnit === 'xr_bb') {
+      const minR = Math.max(4.0, Math.ceil(s.facingBet * 2 * 2) / 2);
+      const presets = [6, 9, 12, 15, 18].filter(v => v >= minR);
+      return { min: minR, max: 22.0, step: 0.5, presets, start: minR };
+    }
+    if (s.category === 'vsopen') {
+      const min3b = Math.max(5.0, +(s.openSize * 2).toFixed(1));
+      return { min: min3b, max: 18.0, step: 0.5, presets: [6, 8, 10, 12, 15], start: min3b };
+    }
+    // Preflop Open & Limper Iso spots: one shared static scale across all positions & limper counts
+    return { min: 2.0, max: 8.0, step: 0.5, presets: [2, 3, 4, 5, 6.5], start: 2.0 };
+  }
+
   function applySpotAndHand(spot, forceLabel = null) {
     state.handNumber++;
     state.spot = spot;
@@ -2723,8 +2741,8 @@
     state.inspectedHand = dealt.lbl;
 
     const s = state.spot;
-    if (s.sizeUnit === 'pct') state.sliderVal = 50;
-    else state.sliderVal = s.presets[2];
+    const cfg = sizingConfigFor(s);
+    state.sliderVal = cfg.start;
 
     state.selectedAction = (s.category === 'postflop' && s.facingBet === 0) || s.category === 'open' || s.isIsoSpot ? 'bet' : 'call';
     renderAll();
@@ -2859,10 +2877,11 @@
 
   function renderSliderAndOdds() {
     const s = state.spot;
+    const cfg = sizingConfigFor(s);
     const slider = $('sizeSlider');
-    slider.min = s.sliderMin;
-    slider.max = s.sliderMax;
-    slider.step = s.sliderStep;
+    slider.min = cfg.min;
+    slider.max = cfg.max;
+    slider.step = cfg.step;
     slider.value = state.sliderVal;
     slider.disabled = state.answered;
 
@@ -2875,7 +2894,7 @@
     const betFreq = (state.heroEval.mix.big || 0) + (state.heroEval.mix.small || 0);
     if (state.answered && betFreq >= 20) {
       const optVal = state.heroEval.optSize;
-      const pct = Math.max(8, Math.min(92, ((optVal - s.sliderMin) / (s.sliderMax - s.sliderMin)) * 100));
+      const pct = Math.max(8, Math.min(92, ((optVal - cfg.min) / (cfg.max - cfg.min)) * 100));
       pin.style.left = pct.toFixed(1) + '%';
       pin.textContent = s.sizeUnit === 'pct' ? `★ ${optVal}%` : `★ ${optVal}bb`;
       pin.classList.add('show');
@@ -2906,7 +2925,7 @@
     }
     $('sliderReadout').textContent = isBet ? readout : `Slide to Bet/Raise (${readout})`;
 
-    $('presetsRow').innerHTML = s.presets.map(p => {
+    $('presetsRow').innerHTML = cfg.presets.map(p => {
       const lbl = s.sizeUnit === 'pct' ? `${p}%` : `${p}bb`;
       const active = isBet && Math.abs(state.sliderVal - p) < 0.01;
       return `<button class="preset-btn ${active ? 'active' : ''}" data-p="${p}" ${state.answered ? 'disabled' : ''}>${lbl}</button>`;
