@@ -1,0 +1,3076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Hold'em GTO" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181b'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%2322c55e'%3E%E2%99%A0%3C/text%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181b'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%2322c55e'%3E%E2%99%A0%3C/text%3E%3C/svg%3E" />
+<link rel="manifest" href="./manifest.json" />
+<title>Hold'em GTO Range & Sizing Trainer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    color: var(--foreground, #18181b);
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, select, input { touch-action: manipulation; }
+
+  /* Standalone browser / mobile phone styling (only active outside embedded iframe) */
+  html.standalone {
+    --background: #fafafa;
+    --foreground: #18181b;
+    --card: #ffffff;
+    --card-foreground: #18181b;
+    --popover: #ffffff;
+    --popover-foreground: #18181b;
+    --secondary: #f4f4f5;
+    --secondary-foreground: #27272a;
+    --muted: #e4e4e7;
+    --muted-foreground: #71717a;
+    --border: #e4e4e7;
+    --ring: #a1a1aa;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --info: #2563eb;
+    --accent-surface: rgba(37, 99, 235, 0.12);
+    --success: #16a34a;
+    --warning: #d97706;
+    --warning-surface: rgba(245, 158, 11, 0.15);
+    --destructive: #dc2626;
+    --destructive-surface: rgba(239, 68, 68, 0.12);
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    html.standalone {
+      --background: #0c0d10;
+      --foreground: #f4f4f5;
+      --card: #14161b;
+      --card-foreground: #f4f4f5;
+      --popover: #1c1f26;
+      --popover-foreground: #f4f4f5;
+      --secondary: #1e2128;
+      --secondary-foreground: #e4e4e7;
+      --muted: #2a2e38;
+      --muted-foreground: #a1a1aa;
+      --border: #272a33;
+      --ring: #52525b;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --info: #60a5fa;
+      --accent-surface: rgba(59, 130, 246, 0.16);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --warning-surface: rgba(245, 158, 11, 0.18);
+      --destructive: #ef4444;
+      --destructive-surface: rgba(239, 68, 68, 0.16);
+    }
+  }
+  html.standalone body {
+    background: var(--background);
+    color: var(--foreground);
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    font-size: 13px;
+  }
+
+  /* Top control strip */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .control-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+  .segmented {
+    display: inline-flex;
+    background: var(--secondary, #e4e4e7);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: var(--radius, 8px);
+    padding: 2px;
+    gap: 1px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground, #52525b);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 7px;
+    border-radius: calc(var(--radius, 8px) - 2px);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--foreground, #18181b); }
+  .seg-btn.active {
+    background: var(--card, #ffffff);
+    color: var(--foreground, #18181b);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+    font-weight: 600;
+  }
+
+  .select-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--card, #f4f4f5);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: var(--radius, 8px);
+    padding: 3px 7px;
+    font-size: 11.5px;
+    color: var(--muted-foreground, #52525b);
+  }
+  .select-wrap select {
+    border: none;
+    background: transparent;
+    color: var(--foreground, #18181b);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    padding: 1px 1px;
+  }
+  .select-wrap select option {
+    background: var(--popover, #ffffff);
+    color: var(--popover-foreground, #18181b);
+  }
+
+  .icon-toggle {
+    border: 1px solid var(--border, #d4d4d8);
+    background: var(--card, #f4f4f5);
+    color: var(--muted-foreground, #52525b);
+    border-radius: var(--radius, 8px);
+    padding: 4px 7px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .icon-toggle.active {
+    border-color: var(--primary, #2563eb);
+    color: var(--foreground, #18181b);
+  }
+
+  .stats-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card, #f4f4f5);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: var(--radius, 8px);
+    padding: 4px 9px;
+    font-size: 11px;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  }
+  .stat-item { display: inline-flex; align-items: center; gap: 3px; }
+  .stat-lbl { color: var(--muted-foreground, #71717a); font-family: var(--font-sans, sans-serif); font-size: 10.5px; }
+  .stat-val { font-weight: 600; color: var(--foreground, #18181b); }
+  .stat-reset {
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground, #71717a);
+    cursor: pointer;
+    font-size: 11px;
+    padding: 0 2px;
+  }
+  .stat-reset:hover { color: var(--foreground, #18181b); }
+
+  /* Main 2-column grid */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+    gap: 12px;
+    align-items: start;
+  }
+  @media (max-width: 650px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--card, #f4f4f5);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  /* Spot header */
+  .spot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .spot-head-left {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  .spot-head-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .spot-select {
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--foreground, #18181b);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 1px 4px 1px 0;
+    margin-left: -2px;
+    cursor: pointer;
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+    outline: none;
+  }
+  .spot-select:hover, .spot-select:focus {
+    border-color: var(--border, #d4d4d8);
+    background: var(--secondary, #e4e4e7);
+    padding-left: 4px;
+  }
+  .spot-select option, .spot-select optgroup {
+    background: var(--popover, #ffffff);
+    color: var(--popover-foreground, #18181b);
+    font-weight: 500;
+  }
+  .pin-btn {
+    border: 1px solid var(--border, #d4d4d8);
+    background: var(--secondary, #e4e4e7);
+    color: var(--muted-foreground, #71717a);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .pin-btn:hover { color: var(--foreground, #18181b); }
+  .pin-btn.active {
+    border-color: var(--primary, #2563eb);
+    background: var(--accent-surface, rgba(59,130,246,0.14));
+    color: var(--info, #3b82f6);
+  }
+  .spot-sub {
+    font-size: 11.5px;
+    color: var(--muted-foreground, #71717a);
+    margin-top: 2px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--secondary, #e4e4e7);
+    color: var(--secondary-foreground, #27272a);
+    white-space: nowrap;
+  }
+  .badge-accent {
+    background: var(--accent-surface, rgba(59,130,246,0.14));
+    color: var(--info, #3b82f6);
+  }
+
+  /* Position bar (supports 6-max and 9-max cleanly) */
+  .pos-strip {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .pos-strip.nine-max {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .pos-chip {
+    text-align: center;
+    padding: 4px 1px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    border: 1px solid var(--border, #d4d4d8);
+    background: var(--secondary, #e4e4e7);
+    color: var(--muted-foreground, #71717a);
+    overflow: hidden;
+  }
+  .pos-strip.nine-max .pos-chip {
+    font-size: 9px;
+    padding: 3px 1px;
+  }
+  .pos-chip.hero {
+    border-color: var(--primary, #2563eb);
+    background: var(--primary, #2563eb);
+    color: var(--primary-foreground, #ffffff);
+  }
+  .pos-chip.villain {
+    border-color: var(--destructive, #ef4444);
+    background: var(--destructive-surface, rgba(239,68,68,0.15));
+    color: var(--destructive, #ef4444);
+  }
+  .pos-chip.limper {
+    border-color: var(--warning, #f59e0b);
+    background: var(--warning-surface, rgba(245,158,11,0.16));
+    color: var(--warning, #d97706);
+  }
+  .pos-chip.folded { opacity: 0.38; }
+  .pos-act {
+    display: block;
+    font-size: 8.5px;
+    font-weight: 500;
+    opacity: 0.9;
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+  .pos-strip.nine-max .pos-act { font-size: 7.5px; }
+
+  /* Table felt area */
+  .felt {
+    background: var(--secondary, #e4e4e7);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: var(--radius, 8px);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .felt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pot-box {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .pot-main {
+    font-family: var(--font-mono, monospace);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--foreground, #18181b);
+  }
+  .pot-detail {
+    font-size: 11px;
+    color: var(--muted-foreground, #71717a);
+  }
+
+  /* Playing cards */
+  .cards-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cards-group-lbl {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground, #71717a);
+    margin-bottom: 4px;
+  }
+  .pcard {
+    width: 42px;
+    height: 58px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid rgba(0,0,0,0.18);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4px 5px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-weight: 800;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .pcard.sm {
+    width: 36px;
+    height: 50px;
+    padding: 3px 4px;
+  }
+  .pcard-rank { font-size: 15px; line-height: 1; }
+  .pcard.sm .pcard-rank { font-size: 13px; }
+  .pcard-suit { font-size: 18px; line-height: 1; align-self: flex-end; }
+  .pcard.sm .pcard-suit { font-size: 15px; }
+  .suit-s { color: #18181b; }
+  .suit-h { color: #dc2626; }
+  .suit-d { color: #dc2626; }
+  .suit-c { color: #18181b; }
+  .four-color .suit-d { color: #2563eb; }
+  .four-color .suit-c { color: #15803d; }
+
+  .hand-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--muted-foreground, #71717a);
+  }
+  .hand-code {
+    font-family: var(--font-mono, monospace);
+    font-weight: 700;
+    color: var(--foreground, #18181b);
+    background: var(--card, #ffffff);
+    border: 1px solid var(--border, #d4d4d8);
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+
+  /* Action controls */
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .actions-grid.two-col {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .act-btn {
+    border: 1.5px solid var(--border, #d4d4d8);
+    background: var(--secondary, #e4e4e7);
+    color: var(--foreground, #18181b);
+    border-radius: var(--radius, 8px);
+    padding: 8px 4px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s, border-color 0.12s, background 0.12s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .act-btn:hover:not(:disabled) { border-color: var(--ring, #71717a); }
+  .act-btn:disabled { opacity: 0.65; cursor: default; }
+  .act-btn .act-sub {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted-foreground, #71717a);
+    font-family: var(--font-mono, monospace);
+  }
+  .act-btn.sel-fold {
+    border-color: var(--muted-foreground, #71717a);
+    background: var(--muted, #d4d4d8);
+  }
+  .act-btn.sel-call {
+    border-color: var(--success, #22c55e);
+    background: rgba(34, 197, 94, 0.15);
+  }
+  .act-btn.sel-bet {
+    border-color: var(--destructive, #ef4444);
+    background: var(--destructive-surface, rgba(239, 68, 68, 0.15));
+  }
+
+  /* Sizing slider panel */
+  .slider-box {
+    background: var(--secondary, #e4e4e7);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: var(--radius, 8px);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: opacity 0.15s;
+  }
+  .slider-box.dimmed { opacity: 0.55; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .slider-lbl {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted-foreground, #71717a);
+  }
+  .slider-readout {
+    font-family: var(--font-mono, monospace);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--foreground, #18181b);
+  }
+  .slider-track-wrap {
+    position: relative;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .slider-track-wrap.has-pin {
+    padding-top: 17px;
+  }
+  .slider-gto-pin {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-family: var(--font-mono, monospace);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--success, #16a34a);
+    background: var(--card, #ffffff);
+    border: 1px solid var(--success, #22c55e);
+    border-radius: 4px;
+    padding: 0 4px;
+    line-height: 1.35;
+    pointer-events: none;
+    white-space: nowrap;
+    display: none;
+  }
+  .slider-gto-pin.show { display: block; }
+  input[type="range"].size-slider {
+    width: 100%;
+    accent-color: var(--primary, #2563eb);
+    cursor: pointer;
+    margin: 0;
+    height: 22px;
+  }
+  .presets-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .preset-btn {
+    border: 1px solid var(--border, #d4d4d8);
+    background: var(--card, #ffffff);
+    color: var(--foreground, #18181b);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--font-mono, monospace);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover:not(:disabled) { border-color: var(--primary, #2563eb); }
+  .preset-btn.active {
+    background: var(--primary, #2563eb);
+    color: var(--primary-foreground, #ffffff);
+    border-color: var(--primary, #2563eb);
+  }
+
+  /* Live GTO odds strip */
+  .odds-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border, #d4d4d8);
+  }
+  .odds-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .odds-k {
+    font-size: 10px;
+    color: var(--muted-foreground, #71717a);
+  }
+  .odds-v {
+    font-family: var(--font-mono, monospace);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--foreground, #18181b);
+  }
+
+  /* Primary submit button */
+  .cta-row {
+    display: flex;
+    gap: 6px;
+  }
+  .btn-primary {
+    flex: 1;
+    border: none;
+    background: var(--primary, #2563eb);
+    color: var(--primary-foreground, #ffffff);
+    border-radius: var(--radius, 8px);
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: opacity 0.12s;
+    min-height: 38px;
+  }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-secondary {
+    border: 1px solid var(--border, #d4d4d8);
+    background: var(--secondary, #e4e4e7);
+    color: var(--foreground, #18181b);
+    border-radius: var(--radius, 8px);
+    padding: 9px 11px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-secondary:hover { border-color: var(--ring, #71717a); }
+  .btn-solution {
+    border: 1px solid var(--info, #3b82f6);
+    background: var(--accent-surface, rgba(59,130,246,0.12));
+    color: var(--info, #3b82f6);
+    border-radius: var(--radius, 8px);
+    padding: 9px 11px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-solution:hover { opacity: 0.88; }
+  .btn-solution.hidden { display: none; }
+
+  /* Range chart panel */
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chart-title {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--foreground, #18181b);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted-foreground, #71717a);
+  }
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .leg-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .matrix-wrap {
+    width: 100%;
+    position: relative;
+  }
+  .matrix {
+    display: grid;
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+  }
+  .cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 3px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 1px solid rgba(128,128,128,0.16);
+    background: var(--secondary, #e4e4e7);
+    user-select: none;
+  }
+  .cell.out-of-range { opacity: 0.28; }
+  .cell-bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    width: 100%;
+    height: 100%;
+  }
+  .bar-seg { height: 100%; }
+  .cell-lbl {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-mono, monospace);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--foreground, #18181b);
+    text-shadow: 0 0 3px var(--card, #ffffff), 0 0 2px var(--card, #ffffff);
+  }
+  .cell.strong-fill .cell-lbl {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+  }
+  .cell.hero-cell {
+    outline: 2.5px solid var(--foreground, #18181b);
+    outline-offset: -1px;
+    z-index: 3;
+    transform: scale(1.06);
+    box-shadow: 0 0 0 2px var(--primary, #2563eb);
+  }
+  .cell.inspected-cell {
+    outline: 2px solid var(--info, #3b82f6);
+    outline-offset: -1px;
+    z-index: 2;
+  }
+
+  /* Hidden chart cover */
+  .chart-hidden {
+    min-height: 290px;
+    border-radius: var(--radius, 8px);
+    border: 1px dashed var(--border, #a1a1aa);
+    background: var(--secondary, #e4e4e7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 10px;
+  }
+  .chart-hidden-title {
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--foreground, #18181b);
+  }
+  .chart-hidden-sub {
+    font-size: 12px;
+    color: var(--muted-foreground, #71717a);
+    max-width: 260px;
+  }
+
+  /* Inspector strip */
+  .inspector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--secondary, #e4e4e7);
+    font-size: 11.5px;
+    min-height: 36px;
+  }
+  .insp-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .insp-hand {
+    font-family: var(--font-mono, monospace);
+    font-weight: 700;
+    color: var(--foreground, #18181b);
+  }
+  .insp-mix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+  }
+  .insp-try-btn {
+    border: 1px solid var(--border, #d4d4d8);
+    background: var(--card, #ffffff);
+    color: var(--foreground, #18181b);
+    border-radius: 5px;
+    padding: 2px 7px;
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .insp-try-btn:hover { border-color: var(--primary, #2563eb); color: var(--primary, #2563eb); }
+
+  /* Feedback + EV Curve card */
+  .feedback-panel {
+    background: var(--card, #f4f4f5);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .feedback-panel.hidden { display: none; }
+  .fb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .verdict-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .verdict-good {
+    background: rgba(34, 197, 94, 0.16);
+    color: var(--success, #16a34a);
+  }
+  .verdict-warn {
+    background: var(--warning-surface, rgba(245, 158, 11, 0.18));
+    color: var(--warning, #d97706);
+  }
+  .verdict-bad {
+    background: var(--destructive-surface, rgba(239, 68, 68, 0.16));
+    color: var(--destructive, #dc2626);
+  }
+  .verdict-info {
+    background: var(--accent-surface, rgba(59,130,246,0.16));
+    color: var(--info, #3b82f6);
+  }
+  .ev-loss-tag {
+    font-family: var(--font-mono, monospace);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted-foreground, #71717a);
+  }
+
+  .freq-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .freq-bar {
+    height: 12px;
+    width: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    background: var(--secondary, #e4e4e7);
+  }
+  .freq-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11.5px;
+    font-family: var(--font-mono, monospace);
+  }
+
+  .fb-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+  }
+  @media (max-width: 620px) {
+    .fb-grid { grid-template-columns: 1fr; }
+  }
+  .ev-chart-box {
+    background: var(--secondary, #e4e4e7);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: var(--radius, 8px);
+    padding: 10px 12px 8px;
+  }
+  .ev-chart-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted-foreground, #71717a);
+    margin-bottom: 4px;
+  }
+  .ev-svg {
+    width: 100%;
+    height: 118px;
+    display: block;
+  }
+  .coach-text {
+    font-size: 12.5px;
+    color: var(--foreground, #18181b);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .coach-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .coach-item {
+    font-size: 12px;
+    line-height: 1.42;
+    color: var(--foreground, #18181b);
+  }
+  .coach-k {
+    font-weight: 700;
+    color: var(--muted-foreground, #71717a);
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    margin-right: 5px;
+  }
+  .coach-math {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    color: var(--muted-foreground, #71717a);
+    background: var(--secondary, #e4e4e7);
+    padding: 6px 8px;
+    border-radius: 6px;
+  }
+
+  /* Semantic Action Colors */
+  .c-big { background: var(--destructive, #ef4444); }
+  .c-small { background: var(--warning, #f59e0b); }
+  .c-call { background: var(--success, #22c55e); }
+  .c-fold { background: var(--muted, #a1a1aa); }
+
+  .kbd-hint {
+    font-size: 10.5px;
+    color: var(--muted-foreground, #71717a);
+    text-align: right;
+  }
+  @media (max-width: 650px) {
+    .kbd-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Top Controls -->
+  <div class="topbar">
+    <div class="control-group">
+      <div class="segmented" id="tableTabs" role="tablist" aria-label="Table size">
+        <button class="seg-btn active" data-table="9max">9-Max</button>
+        <button class="seg-btn" data-table="6max">6-Max</button>
+      </div>
+      <div class="segmented" id="modeTabs" role="tablist" aria-label="Spot category">
+        <button class="seg-btn active" data-mode="all">All</button>
+        <button class="seg-btn" data-mode="open">Open</button>
+        <button class="seg-btn" data-mode="vsopen">vs Raise</button>
+        <button class="seg-btn" data-mode="limp">Limpers</button>
+        <button class="seg-btn" data-mode="postflop">Flop</button>
+      </div>
+      <label class="select-wrap" title="Control how often the 13x13 GTO range chart is shown">
+        <span>Chart</span>
+        <select id="chartFreqSelect">
+          <option value="always" selected>Always</option>
+          <option value="after">After Answer</option>
+          <option value="every3">Every 3rd</option>
+          <option value="every5">Every 5th</option>
+          <option value="never">Never</option>
+        </select>
+      </label>
+      <button class="icon-toggle active" id="fourColorBtn" title="Toggle 4-color deck">4-Color</button>
+    </div>
+
+    <div class="stats-pill" id="statsPill">
+      <span class="stat-item"><span class="stat-lbl">H</span><span class="stat-val" id="stHands">0</span></span>
+      <span class="stat-item"><span class="stat-lbl">GTO</span><span class="stat-val" id="stAcc">—</span></span>
+      <span class="stat-item"><span class="stat-lbl">EV</span><span class="stat-val" id="stEv">0.00</span></span>
+      <span class="stat-item"><span class="stat-lbl">Streak</span><span class="stat-val" id="stStreak">0</span></span>
+      <button class="stat-reset" id="resetStatsBtn" title="Reset session stats">↺</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left: Spot + Action + Slider -->
+    <div class="panel">
+      <div class="spot-head">
+        <div class="spot-head-left">
+          <select class="spot-select" id="spotSelect" aria-label="Choose training spot"></select>
+          <div class="spot-sub" id="spotSub">9-Max · 100bb · Live/Home Prep</div>
+        </div>
+        <div class="spot-head-right">
+          <button class="pin-btn" id="pinSpotBtn" title="Pin this spot so New Hand deals fresh hands here">Pin</button>
+          <span class="badge badge-accent" id="spotBadge">OPEN</span>
+        </div>
+      </div>
+
+      <div class="pos-strip nine-max" id="posStrip"></div>
+
+      <div class="felt four-color" id="feltBox">
+        <div class="felt-row">
+          <div>
+            <div class="cards-group-lbl">Your Hand</div>
+            <div class="cards-row" id="heroCards"></div>
+          </div>
+          <div id="boardSection" style="display:none;">
+            <div class="cards-group-lbl" id="boardLbl">Flop</div>
+            <div class="cards-row" id="boardCards"></div>
+          </div>
+        </div>
+        <div class="felt-row" style="padding-top:6px; border-top:1px solid var(--border, #d4d4d8);">
+          <div class="pot-box">
+            <span class="pot-main" id="potMain">Pot: 1.5 bb</span>
+            <span class="pot-detail" id="potDetail">Effective stack: 100 bb</span>
+          </div>
+          <div class="hand-tag">
+            <span id="handStrengthTag">Suited</span>
+            <span class="hand-code" id="handCodeTag">AKs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="actions-grid" id="actionGrid"></div>
+
+      <!-- Sizing Slider + Live GTO Odds -->
+      <div class="slider-box" id="sliderBox">
+        <div class="slider-head">
+          <span class="slider-lbl" id="sliderLbl">Raise Size</span>
+          <span class="slider-readout" id="sliderReadout">3.0 bb</span>
+        </div>
+        <div class="slider-track-wrap" id="sliderTrackWrap">
+          <span class="slider-gto-pin" id="sliderGtoPin">★ GTO</span>
+          <input type="range" class="size-slider" id="sizeSlider" min="2" max="6" step="0.5" value="3" />
+        </div>
+        <div class="presets-row" id="presetsRow"></div>
+        <div class="odds-strip" id="oddsStrip"></div>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn-primary" id="submitBtn">Lock In Play</button>
+        <button class="btn-solution" id="solutionBtn" title="Reveal GTO breakdown without affecting your score (Key: S)">Solution</button>
+        <button class="btn-secondary" id="skipBtn" title="Deal a new hand">New</button>
+      </div>
+      <div class="kbd-hint">F Fold · C Check/Call/Limp · B Bet/Raise · S Solution · Enter Go</div>
+    </div>
+
+    <!-- Right: 13x13 GTO Range Chart -->
+    <div class="panel">
+      <div class="chart-head">
+        <span class="chart-title" id="chartTitle">GTO Range Chart</span>
+        <div class="legend" id="chartLegend"></div>
+      </div>
+
+      <div class="matrix-wrap">
+        <div class="matrix" id="rangeMatrix"></div>
+        <div class="chart-hidden" id="chartHiddenBox" style="display:none;">
+          <div class="chart-hidden-title" id="hiddenTitle">Range Chart Hidden</div>
+          <div class="chart-hidden-sub" id="hiddenSub">Lock in your decision first to reveal the GTO range matrix.</div>
+          <button class="btn-secondary" id="peekBtn">Peek Chart</button>
+        </div>
+      </div>
+
+      <div class="inspector" id="inspectorBox">
+        <div class="insp-left">
+          <span class="insp-hand" id="inspHand">Click any cell</span>
+          <div class="insp-mix" id="inspMix">Hover or tap a hand to inspect exact GTO frequencies</div>
+        </div>
+        <button class="insp-try-btn" id="tryHandBtn" style="display:none;" title="Deal this hand class on the current spot">Practice Hand →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback + Pot Value EV Curve (Full Width) -->
+  <div class="feedback-panel hidden" id="feedbackPanel">
+    <div class="fb-head">
+      <span class="verdict-pill verdict-good" id="verdictPill">GTO Optimal</span>
+      <span class="ev-loss-tag" id="evLossTag">EV Loss: 0.00 bb</span>
+    </div>
+
+    <div class="freq-bar-wrap">
+      <div class="freq-bar" id="fbFreqBar"></div>
+      <div class="freq-labels" id="fbFreqLabels"></div>
+    </div>
+
+    <div class="fb-grid">
+      <div class="ev-chart-box">
+        <div class="ev-chart-title">
+          <span>EV by Sizing (bb)</span>
+          <span id="evChartLegend">★ Optimal · ● You</span>
+        </div>
+        <svg class="ev-svg" id="evSvg" viewBox="0 0 360 118" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="coach-text">
+        <ul class="coach-list" id="coachList"></ul>
+        <div class="coach-math" id="coachMath"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Enable standalone phone/browser theme & safe-area layout ONLY outside embedded iframe
+  try {
+    if (window.self === window.top) document.documentElement.classList.add('standalone');
+  } catch (_) {}
+
+  const RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+  const SUITS = ['s','h','d','c'];
+  const SUIT_SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
+  const POS_6 = ['UTG','HJ','CO','BTN','SB','BB'];
+  const POS_9 = ['UTG','U+1','U+2','LJ','HJ','CO','BTN','SB','BB'];
+
+  // =========================================================
+  // 1. PREFLOP RANGE ENGINE (9-Max Full Ring + 6-Max)
+  // =========================================================
+  function handLabel(r, c) {
+    if (r === c) return RANKS[r] + RANKS[c];
+    if (r < c) return RANKS[r] + RANKS[c] + 's';
+    return RANKS[c] + RANKS[r] + 'o';
+  }
+
+  function buildEmptyMatrix() {
+    const m = {};
+    for (let r = 0; r < 13; r++)
+      for (let c = 0; c < 13; c++)
+        m[handLabel(r, c)] = { fold: 100, call: 0, small: 0, big: 0 };
+    return m;
+  }
+
+  function expandPattern(pat) {
+    pat = pat.trim();
+    if (pat.includes('-')) {
+      const [a, b] = pat.split('-');
+      if (a.length === 2 && a[0] === a[1]) {
+        const i1 = RANKS.indexOf(a[0]), i2 = RANKS.indexOf(b[0]);
+        const out = [];
+        for (let i = Math.min(i1, i2); i <= Math.max(i1, i2); i++) out.push(RANKS[i] + RANKS[i]);
+        return out;
+      }
+      const suf = a[2] || '', hi = a[0];
+      const i1 = RANKS.indexOf(a[1]), i2 = RANKS.indexOf(b[1]);
+      const out = [];
+      for (let i = Math.min(i1, i2); i <= Math.max(i1, i2); i++) out.push(hi + RANKS[i] + suf);
+      return out;
+    }
+    if (pat.endsWith('+')) {
+      const base = pat.slice(0, -1);
+      if (base.length === 2 && base[0] === base[1]) {
+        const idx = RANKS.indexOf(base[0]);
+        const out = [];
+        for (let i = 0; i <= idx; i++) out.push(RANKS[i] + RANKS[i]);
+        return out;
+      }
+      const hi = base[0], lo = base[1], suf = base[2] || '';
+      const hiIdx = RANKS.indexOf(hi), loIdx = RANKS.indexOf(lo);
+      const out = [];
+      for (let i = hiIdx + 1; i <= loIdx; i++) out.push(hi + RANKS[i] + suf);
+      return out;
+    }
+    return [pat];
+  }
+
+  function applyRangeSpec(matrix, spec) {
+    for (const [pat, mix] of spec) {
+      for (const h of expandPattern(pat)) {
+        if (!matrix[h]) continue;
+        const big = mix.big || 0, small = mix.small || 0, call = mix.call || 0;
+        const fold = mix.fold !== undefined ? mix.fold : Math.max(0, 100 - big - small - call);
+        matrix[h] = { big, small, call, fold };
+      }
+    }
+    return matrix;
+  }
+
+  // Preflop Spots (tables: ['9max'], ['6max'], or ['9max','6max'])
+  const PREFLOP_SPOTS = [
+    // ---------- 9-MAX EARLY POSITIONS ----------
+    {
+      id: 'utg_9_open',
+      tables: ['9max'],
+      category: 'open',
+      title: 'UTG Open (9-Max Full Ring)',
+      sub: '9-Max · 100bb · First to act (8 players behind)',
+      heroPos: 'UTG', villainPos: null,
+      pot: 1.5, toCall: 1.0, openSize: 0,
+      optimalSize: 3.0, sizeUnit: 'bb',
+      allowLimp: true,
+      sliderMin: 2.0, sliderMax: 5.0, sliderStep: 0.5,
+      presets: [2.0, 2.5, 3.0, 3.5, 4.0],
+      labels: { big: 'Raise 3.0bb', call: 'Limp 1bb', fold: 'Fold' },
+      posActions: { SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['77+', { big: 100 }], ['66', { big: 45 }],
+        ['ATs+', { big: 100 }], ['A5s', { big: 65 }], ['A4s', { big: 35 }],
+        ['KJs+', { big: 100 }], ['KTs', { big: 65 }],
+        ['QJs', { big: 100 }], ['QTs', { big: 55 }], ['JTs', { big: 100 }], ['T9s', { big: 45 }],
+        ['AQo+', { big: 100 }], ['AJo', { big: 35 }], ['KQo', { big: 60 }]
+      ]),
+      note: 'In 9-max UTG with 8 players still to act, play tight (~11–12%). Hands like ATo, KJo, and 55 lose money here. Open 2.5–3.0bb (3bb works great in live home games) — never limp first in.'
+    },
+    {
+      id: 'ep_9_open',
+      tables: ['9max'],
+      category: 'open',
+      title: 'UTG+1 Open (9-Max EP)',
+      sub: '9-Max · 100bb · Folded to UTG+1 (7 behind)',
+      heroPos: 'U+1', villainPos: null,
+      pot: 1.5, toCall: 1.0, openSize: 0,
+      optimalSize: 3.0, sizeUnit: 'bb',
+      allowLimp: true,
+      sliderMin: 2.0, sliderMax: 5.0, sliderStep: 0.5,
+      presets: [2.0, 2.5, 3.0, 3.5, 4.0],
+      labels: { big: 'Raise 3.0bb', call: 'Limp 1bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['66+', { big: 100 }], ['55', { big: 45 }],
+        ['A9s+', { big: 100 }], ['A5s', { big: 85 }], ['A4s', { big: 55 }],
+        ['KTs+', { big: 100 }], ['QTs+', { big: 100 }], ['JTs', { big: 100 }], ['T9s', { big: 75 }], ['98s', { big: 35 }],
+        ['AJo+', { big: 100 }], ['KQo', { big: 100 }]
+      ]),
+      note: 'Still early in a 9-handed game (~14% range). You unlock 66, A9s, KTs, QTs, AJo, and KQo. Raise to 3.0bb to thin the field instead of limping into 5-way pots.'
+    },
+    {
+      id: 'lj_open',
+      tables: ['9max', '6max'],
+      category: 'open',
+      title: 'Lojack / UTG-6 Open',
+      sub: '100bb · 5 players behind',
+      heroPos: 'LJ', heroPos6: 'UTG', villainPos: null,
+      pot: 1.5, toCall: 1.0, openSize: 0,
+      optimalSize: 2.5, sizeUnit: 'bb',
+      allowLimp: true,
+      sliderMin: 2.0, sliderMax: 5.0, sliderStep: 0.5,
+      presets: [2.0, 2.5, 3.0, 3.5, 4.0],
+      labels: { big: 'Raise 2.5–3bb', call: 'Limp 1bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['66+', { big: 100 }], ['55', { big: 55 }], ['44', { big: 20 }],
+        ['ATs+', { big: 100 }], ['A9s', { big: 45 }], ['A8s', { big: 25 }], ['A5s', { big: 85 }], ['A4s', { big: 65 }], ['A3s', { big: 30 }],
+        ['KTs+', { big: 100 }], ['K9s', { big: 35 }],
+        ['QTs+', { big: 100 }], ['JTs', { big: 100 }], ['J9s', { big: 25 }],
+        ['T9s', { big: 75 }], ['98s', { big: 45 }], ['87s', { big: 25 }],
+        ['AJo+', { big: 100 }], ['ATo', { big: 35 }], ['KQo', { big: 100 }], ['KJo', { big: 30 }]
+      ]),
+      note: 'With 5 players left (Lojack in 9-max = UTG in 6-max), open ~17% of hands for 2.5–3.0bb. Avoid open-limping — it surrenders fold equity and lets blinds see free flops.'
+    },
+    {
+      id: 'hj_open',
+      tables: ['9max', '6max'],
+      category: 'open',
+      title: 'Hijack Open',
+      sub: '100bb · Folded to HJ (4 behind)',
+      heroPos: 'HJ', villainPos: null,
+      pot: 1.5, toCall: 1.0, openSize: 0,
+      optimalSize: 2.5, sizeUnit: 'bb',
+      allowLimp: true,
+      sliderMin: 2.0, sliderMax: 5.0, sliderStep: 0.5,
+      presets: [2.0, 2.5, 3.0, 3.5, 4.0],
+      labels: { big: 'Raise 2.5–3bb', call: 'Limp 1bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['55+', { big: 100 }], ['44', { big: 65 }], ['33', { big: 35 }], ['22', { big: 20 }],
+        ['A2s+', { big: 100 }], ['A6s', { big: 75 }],
+        ['K9s+', { big: 100 }], ['K8s', { big: 40 }], ['K7s', { big: 25 }],
+        ['Q9s+', { big: 100 }], ['J9s+', { big: 100 }],
+        ['T9s', { big: 100 }], ['T8s', { big: 45 }], ['98s', { big: 100 }], ['87s', { big: 80 }], ['76s', { big: 65 }], ['65s', { big: 50 }],
+        ['ATo+', { big: 100 }], ['KJo+', { big: 100 }], ['KTo', { big: 40 }], ['QJo', { big: 75 }]
+      ]),
+      note: 'From HJ (~22% open), you unlock all suited aces, suited broadways, and medium suited connectors. Raising 2.5–3bb steals blinds cleanly and builds pots when called.'
+    },
+    {
+      id: 'co_open',
+      tables: ['9max', '6max'],
+      category: 'open',
+      title: 'Cutoff Open',
+      sub: '100bb · Folded to CO (3 behind)',
+      heroPos: 'CO', villainPos: null,
+      pot: 1.5, toCall: 1.0, openSize: 0,
+      optimalSize: 2.5, sizeUnit: 'bb',
+      allowLimp: true,
+      sliderMin: 2.0, sliderMax: 5.0, sliderStep: 0.5,
+      presets: [2.0, 2.5, 3.0, 3.5, 4.0],
+      labels: { big: 'Raise 2.5bb', call: 'Limp 1bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['33+', { big: 100 }], ['22', { big: 75 }],
+        ['A2s+', { big: 100 }],
+        ['K6s+', { big: 100 }], ['K5s', { big: 75 }], ['K4s', { big: 45 }],
+        ['Q8s+', { big: 100 }], ['Q7s', { big: 45 }],
+        ['J8s+', { big: 100 }], ['J7s', { big: 35 }],
+        ['T8s+', { big: 100 }], ['97s+', { big: 100 }], ['87s', { big: 100 }], ['86s', { big: 55 }], ['76s', { big: 100 }], ['65s', { big: 100 }], ['54s', { big: 75 }],
+        ['A9o+', { big: 100 }], ['A8o', { big: 45 }], ['A5o', { big: 40 }],
+        ['KTo+', { big: 100 }], ['QTo+', { big: 100 }], ['JTo', { big: 100 }], ['T9o', { big: 35 }]
+      ]),
+      note: 'In the CO (~29% open), only BTN and the blinds remain. Standard 2.5–3bb raising steals blinds efficiently without bloating pots OOP if BTN calls.'
+    },
+    {
+      id: 'btn_open',
+      tables: ['9max', '6max'],
+      category: 'open',
+      title: 'Button Open',
+      sub: '100bb · Folded to BTN (Guaranteed Position)',
+      heroPos: 'BTN', villainPos: null,
+      pot: 1.5, toCall: 1.0, openSize: 0,
+      optimalSize: 2.5, sizeUnit: 'bb',
+      allowLimp: true,
+      sliderMin: 2.0, sliderMax: 5.0, sliderStep: 0.5,
+      presets: [2.0, 2.5, 3.0, 3.5, 4.0],
+      labels: { big: 'Raise 2.5bb', call: 'Limp 1bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['22+', { big: 100 }],
+        ['A2s+', { big: 100 }], ['K2s+', { big: 100 }], ['Q4s+', { big: 100 }], ['Q3s-Q2s', { big: 70 }],
+        ['J6s+', { big: 100 }], ['J5s-J4s', { big: 50 }],
+        ['T6s+', { big: 100 }], ['96s+', { big: 100 }], ['85s+', { big: 100 }], ['75s+', { big: 100 }],
+        ['64s+', { big: 100 }], ['54s', { big: 100 }], ['53s', { big: 65 }], ['43s', { big: 60 }],
+        ['A4o+', { big: 100 }], ['A3o-A2o', { big: 70 }],
+        ['K8o+', { big: 100 }], ['K7o', { big: 55 }], ['Q9o+', { big: 100 }], ['Q8o', { big: 45 }],
+        ['J9o+', { big: 100 }], ['J8o', { big: 45 }], ['T9o', { big: 100 }], ['T8o', { big: 50 }], ['98o', { big: 70 }], ['87o', { big: 40 }]
+      ]),
+      note: 'Guaranteed postflop position lets BTN open ~44% of hands for 2.5bb. Never limp BTN — raising wins the blinds outright often and builds a pot where you act last on every street.'
+    },
+    {
+      id: 'sb_open',
+      tables: ['9max', '6max'],
+      category: 'open',
+      title: 'Small Blind vs Big Blind',
+      sub: '100bb · Folded to SB (Raise 3bb / Limp 0.5bb)',
+      heroPos: 'SB', villainPos: 'BB',
+      pot: 1.5, toCall: 0.5, openSize: 0,
+      optimalSize: 3.0, sizeUnit: 'bb',
+      allowLimp: true, isSbComplete: true,
+      sliderMin: 2.0, sliderMax: 5.0, sliderStep: 0.5,
+      presets: [2.0, 2.5, 3.0, 3.5, 4.0],
+      labels: { big: 'Raise 3.0bb', call: 'Limp 0.5bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Fold', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['77+', { big: 100 }], ['66-55', { big: 70, call: 30 }], ['44-22', { big: 35, call: 65 }],
+        ['A9s+', { big: 100 }], ['A8s-A6s', { big: 50, call: 50 }], ['A5s-A2s', { big: 75, call: 25 }],
+        ['K9s+', { big: 100 }], ['K8s-K5s', { big: 40, call: 60 }], ['K4s-K2s', { big: 25, call: 75 }],
+        ['Q9s+', { big: 100 }], ['Q8s-Q5s', { big: 35, call: 65 }], ['Q4s-Q2s', { call: 75 }],
+        ['J9s+', { big: 100 }], ['J8s-J6s', { big: 35, call: 65 }], ['J5s-J4s', { call: 60 }],
+        ['T9s', { big: 100 }], ['T8s-T6s', { big: 35, call: 65 }],
+        ['98s', { big: 85, call: 15 }], ['97s-96s', { big: 30, call: 70 }],
+        ['87s', { big: 75, call: 25 }], ['86s-85s', { big: 25, call: 75 }],
+        ['76s', { big: 70, call: 30 }], ['75s', { call: 75 }], ['65s', { big: 65, call: 35 }], ['64s', { call: 70 }], ['54s', { big: 65, call: 35 }], ['53s', { call: 65 }], ['43s', { call: 55 }],
+        ['ATo+', { big: 100 }], ['A9o-A6o', { big: 45, call: 55 }], ['A5o-A2o', { big: 55, call: 45 }],
+        ['KJo+', { big: 100 }], ['KTo', { big: 65, call: 35 }], ['K9o-K7o', { big: 20, call: 70 }],
+        ['QJo', { big: 85, call: 15 }], ['QTo', { big: 50, call: 50 }], ['Q9o-Q8o', { call: 70 }],
+        ['JTo', { big: 65, call: 35 }], ['J9o', { call: 75 }], ['T9o', { big: 55, call: 45 }], ['T8o', { call: 65 }], ['98o', { big: 30, call: 65 }], ['87o', { call: 60 }]
+      ]),
+      note: 'SB vs BB is the ONE open spot where limping (completing 0.5bb) is genuine GTO! Because you already have 0.5bb posted with only BB left, limp medium playable hands cheaply and raise strong/polarized hands BIG (3.0bb) so BB cannot peel effortlessly in position.'
+    },
+
+    // ---------- HOME-GAME LIMPERS & ISO-RAISING ----------
+    {
+      id: 'btn_vs_1limp',
+      tables: ['9max', '6max'],
+      category: 'limp',
+      title: 'BTN vs 1 Limper (Iso-Raise)',
+      sub: '100bb · MP limped 1bb · Pot 2.5bb',
+      heroPos: 'BTN', villainPos: null, limpers: ['LJ', 'HJ'],
+      pot: 2.5, toCall: 1.0, openSize: 1.0,
+      optimalSize: 4.0, sizeUnit: 'bb',
+      isIsoSpot: true,
+      sliderMin: 2.5, sliderMax: 7.0, sliderStep: 0.5,
+      presets: [3.0, 3.5, 4.0, 4.5, 5.5],
+      labels: { big: 'Iso 4.0bb', call: 'Over-Limp 1bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Limp', HJ: 'Fold', CO: 'Fold', SB: '0.5', BB: '1.0' },
+      posActions6: { UTG: 'Fold', HJ: 'Limp', CO: 'Fold', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['66+', { big: 100 }], ['55-22', { big: 35, call: 65 }],
+        ['A8s+', { big: 100 }], ['A7s-A2s', { big: 70, call: 30 }],
+        ['K9s+', { big: 100 }], ['K8s-K5s', { big: 45, call: 55 }],
+        ['Q9s+', { big: 100 }], ['Q8s-Q7s', { big: 30, call: 55 }],
+        ['J9s+', { big: 100 }], ['J8s', { big: 30, call: 55 }],
+        ['T9s', { big: 100 }], ['T8s', { big: 35, call: 65 }],
+        ['98s', { big: 85, call: 15 }], ['87s', { big: 65, call: 35 }], ['76s', { big: 40, call: 60 }], ['65s', { big: 35, call: 65 }], ['54s', { big: 35, call: 65 }],
+        ['ATo+', { big: 100 }], ['A9o', { big: 75 }], ['A8o', { big: 45 }],
+        ['KTo+', { big: 100 }], ['QTo+', { big: 100 }], ['JTo', { big: 85, call: 15 }]
+      ]),
+      note: 'Home-game goldmine! When a weak player limps, punish them by iso-raising BIG (~4.0bb = 3bb + 1bb per limper) with strong broadways and pairs to isolate them heads-up in position. Over-limp small pairs (22–55) and suited connectors that print implied odds multiway.'
+    },
+    {
+      id: 'co_vs_2limps',
+      tables: ['9max', '6max'],
+      category: 'limp',
+      title: 'CO vs 2 Limpers (Iso-Raise)',
+      sub: '100bb · 2 players limped · Pot 3.5bb',
+      heroPos: 'CO', villainPos: null, limpers: ['UTG', 'LJ', 'HJ'],
+      pot: 3.5, toCall: 1.0, openSize: 1.0,
+      optimalSize: 5.0, sizeUnit: 'bb',
+      isIsoSpot: true,
+      sliderMin: 3.0, sliderMax: 8.5, sliderStep: 0.5,
+      presets: [3.5, 4.5, 5.0, 6.0, 7.0],
+      labels: { big: 'Iso 5.0bb', call: 'Over-Limp 1bb', fold: 'Fold' },
+      posActions: { UTG: 'Limp', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Limp', HJ: 'Fold', SB: '0.5', BB: '1.0' },
+      posActions6: { UTG: 'Limp', HJ: 'Limp', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['77+', { big: 100 }], ['66-22', { call: 100 }],
+        ['ATs+', { big: 100 }], ['A9s-A2s', { big: 35, call: 65 }],
+        ['KTs+', { big: 100 }], ['K9s', { big: 30, call: 70 }],
+        ['QTs+', { big: 100 }], ['JTs', { big: 100 }],
+        ['T9s', { big: 55, call: 45 }], ['98s', { big: 35, call: 65 }], ['87s-54s', { call: 90 }],
+        ['AJo+', { big: 100 }], ['ATo', { big: 50 }], ['KQo', { big: 100 }], ['KJo', { big: 65 }]
+      ]),
+      note: 'Facing TWO limpers in a home game, size up to ~5.0bb (3bb + 1bb per limper) with a tighter, linear value range (77+, ATs+, AJo+, KQo) — small raises just create a 5-way family pot! Over-limp 22–66 and suited connectors to smash big multiway flops cheaply.'
+    },
+    {
+      id: 'bb_vs_sb_limp',
+      tables: ['9max', '6max'],
+      category: 'limp',
+      title: 'BB vs SB Limp (Check or Iso)',
+      sub: '100bb · SB completed 0.5bb · You act last in BB',
+      heroPos: 'BB', villainPos: null, limpers: ['SB'],
+      pot: 2.0, toCall: 0, openSize: 1.0,
+      optimalSize: 3.5, sizeUnit: 'bb',
+      isBbCheckSpot: true,
+      sliderMin: 2.0, sliderMax: 6.0, sliderStep: 0.5,
+      presets: [2.5, 3.0, 3.5, 4.0, 5.0],
+      labels: { big: 'Raise 3.5bb', call: 'Check (Free)' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Fold', SB: 'Limp' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['22+', { call: 100 }], ['A2s+', { call: 100 }], ['K2s+', { call: 100 }], ['Q2s+', { call: 100 }],
+        ['J2s+', { call: 100 }], ['T2s+', { call: 100 }], ['92s+', { call: 100 }], ['82s+', { call: 100 }],
+        ['72s+', { call: 100 }], ['62s+', { call: 100 }], ['52s+', { call: 100 }], ['42s+', { call: 100 }], ['32s', { call: 100 }],
+        ['A2o+', { call: 100 }], ['K2o+', { call: 100 }], ['Q2o+', { call: 100 }], ['J2o+', { call: 100 }],
+        ['T2o+', { call: 100 }], ['92o+', { call: 100 }], ['82o+', { call: 100 }], ['72o+', { call: 100 }],
+        ['62o+', { call: 100 }], ['52o+', { call: 100 }], ['42o+', { call: 100 }], ['32o', { call: 100 }],
+        // Polarized Iso-Raise ~32% on top of free Check!
+        ['77+', { big: 100, call: 0 }], ['66', { big: 65, call: 35 }],
+        ['A8s+', { big: 100, call: 0 }], ['A7s-A2s', { big: 55, call: 45 }],
+        ['K9s+', { big: 100, call: 0 }], ['K8s-K6s', { big: 45, call: 55 }],
+        ['Q9s+', { big: 90, call: 10 }], ['J9s+', { big: 85, call: 15 }], ['T9s', { big: 75, call: 25 }],
+        ['96s', { big: 45, call: 55 }], ['85s', { big: 50, call: 50 }], ['74s', { big: 55, call: 45 }], ['64s-53s', { big: 55, call: 45 }], ['43s', { big: 45, call: 55 }],
+        ['A9o+', { big: 100, call: 0 }], ['A8o-A7o', { big: 55, call: 45 }],
+        ['KTo+', { big: 100, call: 0 }], ['QJo', { big: 85, call: 15 }], ['QTo', { big: 55, call: 45 }],
+        ['95o', { big: 35, call: 65 }], ['84o', { big: 40, call: 60 }], ['74o', { big: 40, call: 60 }], ['63o', { big: 35, call: 65 }]
+      ]),
+      note: 'Because you already posted 1bb and SB only limped, you NEVER fold — checking is free! Raise polarized to 3.5bb in position with strong value (77+, A9o+, K9s+) plus weak suited/offsuit bluffs that cannot win at showdown, while checking medium hands.'
+    },
+
+    // ---------- FACING A RAISE (VS OPEN) ----------
+    {
+      id: 'bb_vs_utg_9',
+      tables: ['9max'],
+      category: 'vsopen',
+      title: 'BB vs UTG 3bb Open (9-Max)',
+      sub: '9-Max · 100bb · Tight BB Defense vs Strong EP',
+      heroPos: 'BB', villainPos: 'UTG',
+      pot: 4.5, toCall: 2.0, openSize: 3.0,
+      optimalSize: 12.0, sizeUnit: 'bb',
+      sliderMin: 7.5, sliderMax: 17.0, sliderStep: 0.5,
+      presets: [9.0, 10.5, 12.0, 13.5, 15.0],
+      labels: { big: '3-Bet 12bb', call: 'Call 2bb', fold: 'Fold' },
+      posActions: { UTG: 'Open 3', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Fold', SB: 'Fold' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['QQ+', { big: 100 }], ['JJ', { big: 45, call: 55 }], ['TT-22', { call: 100 }],
+        ['AKs', { big: 100 }], ['AQs', { big: 45, call: 55 }], ['AJs-A6s', { call: 100 }], ['A5s-A4s', { big: 55, call: 45 }], ['A3s-A2s', { call: 85 }],
+        ['KQs', { big: 35, call: 65 }], ['KJs-K9s', { call: 100 }], ['K8s-K5s', { call: 45 }],
+        ['QJs-Q9s', { call: 100 }], ['JTs-J9s', { call: 100 }], ['T9s', { call: 100 }], ['T8s', { call: 55 }],
+        ['98s', { call: 100 }], ['87s', { call: 90 }], ['76s', { call: 85 }], ['65s', { big: 25, call: 65 }], ['54s', { big: 25, call: 55 }],
+        ['AKo', { big: 100 }], ['AQo', { big: 25, call: 75 }], ['AJo', { call: 65 }], ['KQo', { call: 80 }]
+      ]),
+      note: 'Compare this to BB vs BTN! Because 9-max UTG only opens ~11–12%, BB folds ~70% of hands — junky offsuit kings/queens and weak aces are heavily dominated. Keep 3-bets super tight (QQ+, AK, A5s) and size to 4x (~12bb OOP).'
+    },
+    {
+      id: 'co_vs_utg_9',
+      tables: ['9max', '6max'],
+      category: 'vsopen',
+      title: 'CO vs UTG Open (Tight Linear)',
+      sub: '100bb · In Position vs Early Open',
+      heroPos: 'CO', villainPos: 'UTG',
+      pot: 4.0, toCall: 2.5, openSize: 2.5,
+      optimalSize: 7.5, sizeUnit: 'bb',
+      sliderMin: 5.5, sliderMax: 14.0, sliderStep: 0.5,
+      presets: [6.0, 7.5, 9.0, 10.5, 12.0],
+      labels: { big: '3-Bet 7.5bb', call: 'Call 2.5bb', fold: 'Fold' },
+      posActions: { UTG: 'Open', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['QQ+', { big: 100 }], ['JJ', { big: 70, call: 30 }], ['TT', { big: 35, call: 65 }],
+        ['99-77', { call: 85 }], ['66', { call: 55 }], ['55', { call: 30 }],
+        ['AKs', { big: 100 }], ['AQs', { big: 80, call: 20 }], ['AJs', { big: 45, call: 55 }], ['ATs', { big: 25, call: 55 }],
+        ['A5s', { big: 75 }], ['A4s', { big: 45 }],
+        ['KQs', { big: 60, call: 40 }], ['KJs', { big: 30, call: 55 }], ['KTs', { call: 45 }],
+        ['QJs', { big: 25, call: 60 }], ['JTs', { big: 25, call: 60 }], ['T9s', { call: 50 }], ['98s', { call: 35 }],
+        ['AKo', { big: 100 }], ['AQo', { big: 55, call: 20 }]
+      ]),
+      note: 'Against a strong UTG range, avoid calling dominated offsuit hands (AJo, KQo) that get crushed or squeezed by BTN/blinds. Use a tight ~7% 3-bet to 7.5bb (3x IP) anchored by premiums and A5s blockers.'
+    },
+    {
+      id: 'btn_vs_co',
+      tables: ['9max', '6max'],
+      category: 'vsopen',
+      title: 'BTN vs CO 2.5bb Open',
+      sub: '100bb · In Position vs Late Open',
+      heroPos: 'BTN', villainPos: 'CO',
+      pot: 4.0, toCall: 2.5, openSize: 2.5,
+      optimalSize: 7.5, sizeUnit: 'bb',
+      sliderMin: 5.5, sliderMax: 14.0, sliderStep: 0.5,
+      presets: [6.0, 7.5, 9.0, 10.5, 12.0],
+      labels: { big: '3-Bet 7.5bb', call: 'Call 2.5bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Open', SB: '0.5', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['QQ+', { big: 100 }], ['JJ', { big: 80, call: 20 }], ['TT', { big: 50, call: 50 }],
+        ['99-66', { call: 100 }], ['55', { call: 80 }], ['44-33', { call: 45 }], ['22', { call: 25 }],
+        ['AKs', { big: 100 }], ['AQs', { big: 85, call: 15 }], ['AJs', { big: 60, call: 40 }], ['ATs', { big: 35, call: 65 }],
+        ['A9s', { call: 65 }], ['A8s', { call: 40 }], ['A5s', { big: 80, call: 20 }], ['A4s', { big: 70, call: 15 }], ['A3s', { big: 40 }],
+        ['KQs', { big: 70, call: 30 }], ['KJs', { big: 45, call: 55 }], ['KTs', { big: 35, call: 65 }], ['K9s', { call: 45 }],
+        ['QJs', { big: 40, call: 60 }], ['QTs', { big: 25, call: 75 }], ['JTs', { big: 40, call: 60 }], ['T9s', { big: 35, call: 65 }],
+        ['98s', { big: 30, call: 60 }], ['87s', { big: 20, call: 60 }], ['76s', { call: 55 }], ['65s', { big: 25, call: 35 }],
+        ['AKo', { big: 100 }], ['AQo', { big: 65, call: 35 }], ['AJo', { big: 30, call: 45 }], ['KQo', { big: 45, call: 45 }]
+      ]),
+      note: 'In position vs a CO 2.5bb open, 3-bet to ~3x (7.5bb). Because you have position postflop, you do not need a bloated 11bb size — 3x lets you mix suited wheel bluffs (A5s/A4s) profitably.'
+    },
+    {
+      id: 'bb_vs_btn',
+      tables: ['9max', '6max'],
+      category: 'vsopen',
+      title: 'BB vs BTN 2.5bb Open',
+      sub: '100bb · Wide Big Blind Defense OOP',
+      heroPos: 'BB', villainPos: 'BTN',
+      pot: 4.0, toCall: 1.5, openSize: 2.5,
+      optimalSize: 11.5, sizeUnit: 'bb',
+      sliderMin: 6.5, sliderMax: 16.0, sliderStep: 0.5,
+      presets: [7.5, 9.5, 11.5, 13.0, 15.0],
+      labels: { big: '3-Bet 11.5bb', call: 'Call 1.5bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Open', SB: 'Fold' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['TT+', { big: 100 }], ['99', { big: 45, call: 55 }], ['88-22', { call: 100 }],
+        ['AQs+', { big: 100 }], ['AJs', { big: 75, call: 25 }], ['ATs', { big: 45, call: 55 }],
+        ['A9s-A6s', { call: 100 }], ['A5s-A4s', { big: 65, call: 35 }], ['A3s-A2s', { big: 45, call: 55 }],
+        ['KQs', { big: 85, call: 15 }], ['KJs', { big: 55, call: 45 }], ['KTs', { big: 35, call: 65 }],
+        ['K9s-K6s', { call: 100 }], ['K5s-K4s', { big: 45, call: 55 }], ['K3s-K2s', { call: 100 }],
+        ['QJs', { big: 45, call: 55 }], ['QTs-Q7s', { call: 100 }], ['Q6s-Q5s', { big: 35, call: 65 }], ['Q4s-Q2s', { call: 90 }],
+        ['JTs', { big: 35, call: 65 }], ['J9s-J8s', { call: 100 }], ['J7s', { big: 35, call: 65 }], ['J6s-J4s', { call: 80 }],
+        ['T9s', { big: 30, call: 70 }], ['T8s', { call: 100 }], ['T7s', { big: 35, call: 65 }], ['T6s', { call: 85 }],
+        ['98s', { big: 25, call: 75 }], ['97s', { big: 35, call: 65 }], ['96s', { call: 85 }],
+        ['87s', { big: 35, call: 65 }], ['86s', { big: 35, call: 65 }], ['85s', { call: 75 }],
+        ['76s', { big: 40, call: 60 }], ['75s', { big: 25, call: 75 }], ['65s', { big: 40, call: 60 }], ['64s', { call: 75 }], ['54s', { big: 40, call: 60 }], ['53s', { call: 65 }], ['43s', { call: 55 }],
+        ['AKo', { big: 100 }], ['AQo', { big: 75, call: 25 }], ['AJo', { big: 40, call: 60 }], ['ATo', { big: 20, call: 80 }],
+        ['A9o-A7o', { call: 100 }], ['A6o-A2o', { call: 75 }],
+        ['KQo', { big: 45, call: 55 }], ['KJo', { big: 25, call: 75 }], ['KTo', { big: 25, call: 75 }], ['K9o-K8o', { call: 90 }], ['K7o', { call: 55 }],
+        ['QJo', { call: 100 }], ['QTo', { big: 20, call: 80 }], ['Q9o', { call: 95 }], ['Q8o', { call: 55 }],
+        ['JTo', { call: 100 }], ['J9o', { call: 95 }], ['J8o', { call: 45 }], ['T9o', { call: 100 }], ['T8o', { call: 55 }], ['98o', { call: 85 }], ['87o', { call: 50 }]
+      ]),
+      note: 'You already have 1bb posted, so calling 1.5bb to win 5.5bb requires only 27% equity — defend super wide! When 3-betting OOP, go BIG (~11.5bb / 4.5x) so BTN cannot effortlessly call in position.'
+    },
+    {
+      id: 'bb_vs_sb',
+      tables: ['9max', '6max'],
+      category: 'vsopen',
+      title: 'BB vs SB 3.0bb Open (In Position)',
+      sub: '100bb · Blind vs Blind · BB has position postflop',
+      heroPos: 'BB', villainPos: 'SB',
+      pot: 4.0, toCall: 2.0, openSize: 3.0,
+      optimalSize: 9.0, sizeUnit: 'bb',
+      sliderMin: 6.5, sliderMax: 14.0, sliderStep: 0.5,
+      presets: [7.5, 9.0, 10.5, 12.0, 13.5],
+      labels: { big: '3-Bet 9.0bb', call: 'Call 2.0bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Fold', SB: 'Open 3' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['99+', { big: 100 }], ['88-77', { big: 45, call: 55 }], ['66-22', { call: 100 }],
+        ['AJs+', { big: 100 }], ['ATs', { big: 65, call: 35 }], ['A9s-A6s', { call: 100 }], ['A5s-A2s', { big: 55, call: 45 }],
+        ['KJs+', { big: 90, call: 10 }], ['KTs', { big: 45, call: 55 }], ['K9s-K2s', { call: 100 }],
+        ['QJs', { big: 65, call: 35 }], ['QTs', { big: 35, call: 65 }], ['Q9s-Q2s', { call: 100 }],
+        ['JTs', { big: 45, call: 55 }], ['J9s-J4s', { call: 100 }], ['J3s-J2s', { call: 65 }],
+        ['T9s', { big: 40, call: 60 }], ['T8s-T5s', { call: 100 }], ['T4s-T2s', { call: 60 }],
+        ['98s-95s', { call: 100 }], ['87s-85s', { big: 30, call: 70 }], ['76s-54s', { big: 35, call: 65 }], ['74s-43s', { call: 85 }],
+        ['AQo+', { big: 100 }], ['AJo', { big: 65, call: 35 }], ['ATo', { big: 35, call: 65 }], ['A9o-A2o', { call: 95 }],
+        ['KQo', { big: 70, call: 30 }], ['KJo', { big: 35, call: 65 }], ['KTo-K7o', { call: 95 }],
+        ['QJo-Q8o', { call: 95 }], ['JTo-J8o', { call: 95 }], ['T9o-T8o', { call: 90 }], ['98o', { call: 90 }], ['87o', { call: 70 }]
+      ]),
+      note: 'In BB vs SB you actually have POSITION postflop! Defend super wide (~60% total), and use a crisp 3x IP 3-bet (~9.0bb) rather than an oversized 12bb OOP size.'
+    },
+    {
+      id: 'sb_vs_btn',
+      tables: ['9max', '6max'],
+      category: 'vsopen',
+      title: 'SB vs BTN 2.5bb Open (3-Bet/Fold)',
+      sub: '100bb · OOP with BB still behind',
+      heroPos: 'SB', villainPos: 'BTN',
+      pot: 4.0, toCall: 2.0, openSize: 2.5,
+      optimalSize: 11.0, sizeUnit: 'bb',
+      sliderMin: 6.5, sliderMax: 15.0, sliderStep: 0.5,
+      presets: [7.5, 9.5, 11.0, 12.5, 14.0],
+      labels: { big: '3-Bet 11.0bb', call: 'Call (Rare)', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Open', BB: '1.0' },
+      matrix: applyRangeSpec(buildEmptyMatrix(), [
+        ['77+', { big: 100 }], ['66', { big: 65 }], ['55', { big: 45 }],
+        ['A9s+', { big: 100 }], ['A8s', { big: 40 }], ['A5s', { big: 100 }], ['A4s', { big: 85 }], ['A3s', { big: 45 }],
+        ['K9s+', { big: 100 }], ['K8s', { big: 35 }],
+        ['Q9s+', { big: 100 }], ['J9s+', { big: 100 }], ['T9s', { big: 100 }], ['98s', { big: 70 }], ['87s', { big: 55 }], ['76s', { big: 40 }],
+        ['ATo+', { big: 100 }], ['KJo+', { big: 100 }], ['KTo', { big: 40 }], ['QJo', { big: 70 }]
+      ]),
+      note: 'From SB vs BTN with BB still behind ready to squeeze, calling bleeds EV. Play a linear ~16% 3-Bet or Fold strategy, sizing large (~11bb / 4.4x) to take it down preflop or lower SPR OOP.'
+    }
+  ];
+
+  // =========================================================
+  // 2. POSTFLOP HAND EVALUATOR & GTO TEXTURE ENGINE
+  // =========================================================
+  function parseCard(str) {
+    return { r: RANKS.indexOf(str[0]), s: str[1], str };
+  }
+
+  function evaluateFlopHand(c1, c2, board) {
+    const bRanks = board.map(c => c.r).sort((a, b) => a - b);
+    const all = [c1, c2, ...board];
+    const rankCounts = {}, suitCounts = {}, boardCounts = {};
+    for (const c of all) {
+      rankCounts[c.r] = (rankCounts[c.r] || 0) + 1;
+      suitCounts[c.s] = (suitCounts[c.s] || 0) + 1;
+    }
+    for (const c of board) boardCounts[c.r] = (boardCounts[c.r] || 0) + 1;
+
+    const isPair = c1.r === c2.r;
+    const hHi = Math.min(c1.r, c2.r);
+    const heroHits = (boardCounts[c1.r] ? 1 : 0) + (!isPair && boardCounts[c2.r] ? 1 : 0);
+
+    const maxSuitCount = Math.max(...Object.values(suitCounts));
+    const flushSuit = Object.keys(suitCounts).find(s => suitCounts[s] === maxSuitCount);
+    const heroInFlushSuit = (c1.s === flushSuit ? 1 : 0) + (c2.s === flushSuit ? 1 : 0);
+    const isFlush = maxSuitCount >= 5;
+    const isFlushDraw = maxSuitCount === 4 && heroInFlushSuit >= 1;
+    const isNutFlushDraw = isFlushDraw && ((c1.s === flushSuit && c1.r === 0) || (c2.s === flushSuit && c2.r === 0) ||
+      (board.some(b => b.s === flushSuit && b.r === 0) && ((c1.s === flushSuit && c1.r === 1) || (c2.s === flushSuit && c2.r === 1))));
+    const isBackdoorFD = maxSuitCount === 3 && heroInFlushSuit === 2;
+
+    const vals = Array.from(new Set(all.map(c => 14 - c.r)));
+    if (vals.includes(14)) vals.push(1);
+    let isStraight = false, oesd = false, gutshot = false;
+    for (let low = 1; low <= 10; low++) {
+      let have = 0;
+      for (let v = low; v < low + 5; v++) if (vals.includes(v)) have++;
+      if (have === 5) isStraight = true;
+    }
+    if (!isStraight) {
+      let outs = 0;
+      for (let add = 2; add <= 14; add++) {
+        if (vals.includes(add)) continue;
+        const test = [...vals, add];
+        if (add === 14) test.push(1);
+        let makes = false;
+        for (let low = 1; low <= 10; low++) {
+          let have = 0;
+          for (let v = low; v < low + 5; v++) if (test.includes(v)) have++;
+          if (have === 5) { makes = true; break; }
+        }
+        if (makes) outs++;
+      }
+      if (outs >= 2) oesd = true;
+      else if (outs === 1) gutshot = true;
+    }
+
+    const counts = Object.values(rankCounts).sort((a, b) => b - a);
+    const boardPaired = Object.values(boardCounts).some(v => v >= 2);
+    const uniqueBoardRanks = Array.from(new Set(bRanks)).sort((a, b) => a - b);
+
+    let made = 'air', label = 'High Card', strength = 0;
+    if (counts[0] === 4) { made = 'monster'; label = 'Quads'; strength = 99; }
+    else if (counts[0] === 3 && counts[1] >= 2) { made = 'monster'; label = 'Full House'; strength = 97; }
+    else if (isFlush) { made = 'monster'; label = 'Flush'; strength = 94; }
+    else if (isStraight) { made = 'monster'; label = 'Straight'; strength = 92; }
+    else if (counts[0] === 3) {
+      if (isPair && boardCounts[c1.r] === 1) { made = 'monster'; label = 'Set'; strength = 90; }
+      else if (boardPaired && (boardCounts[c1.r] === 2 || boardCounts[c2.r] === 2)) { made = 'strong'; label = 'Trips'; strength = 85; }
+      else { made = 'air'; label = 'Board Trips'; strength = 25; }
+    } else if (heroHits === 2) {
+      made = 'strong'; label = 'Two Pair'; strength = 84;
+    } else if (isPair) {
+      if (hHi < uniqueBoardRanks[0]) { made = 'overpair'; label = 'Overpair'; strength = 78 - hHi * 1.2; }
+      else if (uniqueBoardRanks.length > 1 && hHi < uniqueBoardRanks[1]) { made = 'medPair'; label = 'Underpair (2nd)'; strength = 54; }
+      else { made = 'weakPair'; label = 'Low Pocket Pair'; strength = 40; }
+    } else if (heroHits === 1) {
+      const pairedRank = boardCounts[c1.r] ? c1.r : c2.r;
+      const kicker = boardCounts[c1.r] ? c2.r : c1.r;
+      if (pairedRank === uniqueBoardRanks[0]) {
+        if (kicker <= 3) { made = 'topPairGood'; label = 'Top Pair (Good Kicker)'; strength = 75 - kicker * 1.5; }
+        else { made = 'topPairWeak'; label = 'Top Pair (Weak Kicker)'; strength = 64 - kicker * 0.5; }
+      } else if (uniqueBoardRanks.length > 1 && pairedRank === uniqueBoardRanks[1]) {
+        made = 'medPair'; label = 'Middle Pair'; strength = 52 - kicker * 0.4;
+      } else {
+        made = 'weakPair'; label = 'Bottom Pair'; strength = 41 - kicker * 0.3;
+      }
+    } else {
+      const overcards = (c1.r < uniqueBoardRanks[0] ? 1 : 0) + (c2.r < uniqueBoardRanks[0] ? 1 : 0);
+      if (hHi === 0) { made = 'aceHigh'; label = overcards >= 2 ? 'Ace-High + 2 Overs' : 'Ace-High'; strength = 30; }
+      else if (overcards === 2) { made = 'overcards'; label = 'Two Overcards'; strength = 26; }
+      else { made = 'air'; label = 'Air'; strength = 15; }
+    }
+
+    let draw = 'none';
+    if (isFlushDraw && (oesd || gutshot)) { draw = 'comboDraw'; strength = Math.max(strength, 68); }
+    else if (isNutFlushDraw) { draw = 'nutFD'; strength = Math.max(strength, 60); }
+    else if (isFlushDraw) { draw = 'fd'; strength = Math.max(strength, 55); }
+    else if (oesd) { draw = 'oesd'; strength = Math.max(strength, 52); }
+    else if (gutshot) { draw = 'gutshot'; strength = Math.max(strength, 36); }
+    else if (isBackdoorFD) { draw = 'bd'; strength = Math.max(strength, 24); }
+
+    const drawSuffix = draw === 'comboDraw' ? ' + Combo Draw'
+      : draw === 'nutFD' ? ' + Nut Flush Draw'
+      : draw === 'fd' ? ' + Flush Draw'
+      : draw === 'oesd' ? ' + OESD'
+      : draw === 'gutshot' ? ' + Gutshot'
+      : (made === 'air' || made === 'aceHigh' || made === 'overcards') && draw === 'bd' ? ' + Backdoor FD'
+      : '';
+
+    const niceLabel = (made === 'air' && draw !== 'none' && draw !== 'bd')
+      ? drawSuffix.replace(' + ', '')
+      : label + drawSuffix;
+
+    return { made, draw, label: niceLabel, strength };
+  }
+
+  function postflopStrategyForCardPair(spot, c1, c2) {
+    const ev = evaluateFlopHand(c1, c2, spot.boardCards);
+    const { made, draw } = ev;
+    const t = spot.texture;
+
+    if (spot.facingBet > 0) {
+      if (t === 'facing-small-cbet') {
+        if (made === 'monster' || made === 'strong') return { mix: { big: 75, call: 25, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'topPairGood') return { mix: { big: 35, call: 65, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'topPairWeak') return { mix: { big: 10, call: 90, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'medPair' || made === 'overpair') return { mix: { big: 5, call: 95, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'weakPair') return { mix: { big: 15, call: 75, small: 0, fold: 10 }, optSize: spot.optimalSize, ev };
+        if (draw === 'comboDraw' || draw === 'oesd') return { mix: { big: 50, call: 50, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (draw === 'gutshot') return { mix: { big: 35, call: 55, small: 0, fold: 10 }, optSize: spot.optimalSize, ev };
+        if (draw === 'bd') return { mix: { big: 15, call: 60, small: 0, fold: 25 }, optSize: spot.optimalSize, ev };
+        if (made === 'overcards') return { mix: { big: 10, call: 55, small: 0, fold: 35 }, optSize: spot.optimalSize, ev };
+        return { mix: { big: 5, call: 20, small: 0, fold: 75 }, optSize: spot.optimalSize, ev };
+      } else {
+        if (made === 'monster' || made === 'strong') return { mix: { big: 75, call: 25, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'overpair' || made === 'topPairGood') return { mix: { big: 25, call: 75, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'topPairWeak') return { mix: { big: 10, call: 85, small: 0, fold: 5 }, optSize: spot.optimalSize, ev };
+        if (draw === 'comboDraw') return { mix: { big: 70, call: 30, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return { mix: { big: 35, call: 65, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'medPair') return { mix: { big: 5, call: 80, small: 0, fold: 15 }, optSize: spot.optimalSize, ev };
+        if (made === 'weakPair') return { mix: { big: 10, call: 55, small: 0, fold: 35 }, optSize: spot.optimalSize, ev };
+        if (draw === 'gutshot') return { mix: { big: 25, call: 45, small: 0, fold: 30 }, optSize: spot.optimalSize, ev };
+        if (made === 'aceHigh' && draw === 'bd') return { mix: { big: 10, call: 35, small: 0, fold: 55 }, optSize: spot.optimalSize, ev };
+        return { mix: { big: 5, call: 10, small: 0, fold: 85 }, optSize: spot.optimalSize, ev };
+      }
+    }
+
+    if (t === 'dry-high') {
+      if (made === 'monster' || made === 'strong') return { mix: { big: 15, small: 75, call: 10, fold: 0 }, optSize: 33, ev };
+      if (made === 'topPairGood') return { mix: { big: 20, small: 75, call: 5, fold: 0 }, optSize: 33, ev };
+      if (made === 'topPairWeak') return { mix: { big: 5, small: 75, call: 20, fold: 0 }, optSize: 33, ev };
+      if (made === 'medPair') return { mix: { big: 0, small: 45, call: 55, fold: 0 }, optSize: 33, ev };
+      if (made === 'weakPair') return { mix: { big: 0, small: 50, call: 50, fold: 0 }, optSize: 33, ev };
+      if (draw === 'gutshot' || draw === 'oesd') return { mix: { big: 10, small: 80, call: 10, fold: 0 }, optSize: 33, ev };
+      if (draw === 'bd') return { mix: { big: 5, small: 80, call: 15, fold: 0 }, optSize: 33, ev };
+      return { mix: { big: 0, small: 65, call: 35, fold: 0 }, optSize: 33, ev };
+    }
+    if (t === 'paired-low') {
+      if (made === 'monster' || made === 'strong') return { mix: { big: 10, small: 75, call: 15, fold: 0 }, optSize: 30, ev };
+      if (made === 'overpair') return { mix: { big: 15, small: 80, call: 5, fold: 0 }, optSize: 30, ev };
+      if (made === 'medPair' || made === 'weakPair') return { mix: { big: 0, small: 60, call: 40, fold: 0 }, optSize: 30, ev };
+      if (made === 'aceHigh' || made === 'overcards') return { mix: { big: 5, small: 85, call: 10, fold: 0 }, optSize: 30, ev };
+      return { mix: { big: 0, small: 75, call: 25, fold: 0 }, optSize: 30, ev };
+    }
+    if (t === 'wet-dynamic') {
+      if (made === 'monster' || made === 'strong') return { mix: { big: 80, small: 10, call: 10, fold: 0 }, optSize: 75, ev };
+      if (made === 'overpair' || made === 'topPairGood') return { mix: { big: 70, small: 15, call: 15, fold: 0 }, optSize: 75, ev };
+      if (made === 'topPairWeak') return { mix: { big: 25, small: 20, call: 55, fold: 0 }, optSize: 75, ev };
+      if (draw === 'comboDraw') return { mix: { big: 85, small: 10, call: 5, fold: 0 }, optSize: 75, ev };
+      if (draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return { mix: { big: 65, small: 10, call: 25, fold: 0 }, optSize: 75, ev };
+      if (made === 'medPair') return { mix: { big: 10, small: 15, call: 75, fold: 0 }, optSize: 75, ev };
+      if (made === 'weakPair') return { mix: { big: 5, small: 10, call: 85, fold: 0 }, optSize: 75, ev };
+      if (draw === 'gutshot') return { mix: { big: 45, small: 10, call: 45, fold: 0 }, optSize: 75, ev };
+      if (made === 'overcards' && draw === 'bd') return { mix: { big: 35, small: 10, call: 55, fold: 0 }, optSize: 75, ev };
+      return { mix: { big: 10, small: 5, call: 85, fold: 0 }, optSize: 75, ev };
+    }
+    if (t === 'low-connected') {
+      if (made === 'monster') return { mix: { big: 45, small: 25, call: 30, fold: 0 }, optSize: 65, ev };
+      if (made === 'overpair') return { mix: { big: 25, small: 25, call: 50, fold: 0 }, optSize: 60, ev };
+      if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd') return { mix: { big: 40, small: 20, call: 40, fold: 0 }, optSize: 65, ev };
+      if (draw === 'oesd' || made === 'topPairGood') return { mix: { big: 15, small: 25, call: 60, fold: 0 }, optSize: 55, ev };
+      if (made === 'aceHigh' || made === 'overcards') return { mix: { big: 5, small: 15, call: 80, fold: 0 }, optSize: 33, ev };
+      return { mix: { big: 5, small: 10, call: 85, fold: 0 }, optSize: 33, ev };
+    }
+    if (t === 'monotone') {
+      if (made === 'monster') return { mix: { big: 10, small: 65, call: 25, fold: 0 }, optSize: 30, ev };
+      if (made === 'strong' || made === 'topPairGood') return { mix: { big: 5, small: 65, call: 30, fold: 0 }, optSize: 30, ev };
+      if (draw === 'nutFD' || draw === 'comboDraw') return { mix: { big: 5, small: 60, call: 35, fold: 0 }, optSize: 30, ev };
+      if (draw === 'fd') return { mix: { big: 0, small: 50, call: 50, fold: 0 }, optSize: 30, ev };
+      if (made === 'topPairWeak' || made === 'overpair') return { mix: { big: 0, small: 45, call: 55, fold: 0 }, optSize: 30, ev };
+      if (made === 'medPair' || made === 'weakPair') return { mix: { big: 0, small: 25, call: 75, fold: 0 }, optSize: 30, ev };
+      return { mix: { big: 0, small: 30, call: 70, fold: 0 }, optSize: 30, ev };
+    }
+    // broadway-dynamic
+    if (made === 'monster' || made === 'strong') return { mix: { big: 75, small: 15, call: 10, fold: 0 }, optSize: 70, ev };
+    if (made === 'overpair' || made === 'topPairGood') return { mix: { big: 70, small: 15, call: 15, fold: 0 }, optSize: 70, ev };
+    if (made === 'topPairWeak') return { mix: { big: 35, small: 25, call: 40, fold: 0 }, optSize: 65, ev };
+    if (draw === 'oesd' || draw === 'gutshot') return { mix: { big: 60, small: 15, call: 25, fold: 0 }, optSize: 70, ev };
+    if (made === 'medPair') return { mix: { big: 15, small: 25, call: 60, fold: 0 }, optSize: 65, ev };
+    if (made === 'weakPair') return { mix: { big: 5, small: 15, call: 80, fold: 0 }, optSize: 65, ev };
+    if (made === 'aceHigh' && draw === 'bd') return { mix: { big: 30, small: 15, call: 55, fold: 0 }, optSize: 70, ev };
+    return { mix: { big: 15, small: 10, call: 75, fold: 0 }, optSize: 70, ev };
+  }
+
+  function buildPostflopMatrix(spot) {
+    const reach = PREFLOP_SPOTS.find(s => s.id === spot.reachSpotId).matrix;
+    const m = {};
+    const boardSet = new Set(spot.board);
+    for (let r = 0; r < 13; r++) {
+      for (let c = 0; c < 13; c++) {
+        const lbl = handLabel(r, c);
+        const rMix = reach[lbl];
+        const inRangeFreq = spot.reachAction === 'call' ? (rMix.call || 0) : (rMix.big || 0);
+        if (inRangeFreq < 15) {
+          m[lbl] = { big: 0, small: 0, call: 0, fold: 0, outOfRange: true };
+          continue;
+        }
+        let combos = 0, big = 0, small = 0, call = 0, fold = 0;
+        const r1 = Math.min(r, c), r2 = Math.max(r, c);
+        if (r === c) {
+          for (let s1 = 0; s1 < 4; s1++)
+            for (let s2 = s1 + 1; s2 < 4; s2++) {
+              const id1 = RANKS[r1] + SUITS[s1], id2 = RANKS[r2] + SUITS[s2];
+              if (boardSet.has(id1) || boardSet.has(id2)) continue;
+              const res = postflopStrategyForCardPair(spot, parseCard(id1), parseCard(id2));
+              big += res.mix.big; small += res.mix.small; call += res.mix.call; fold += res.mix.fold;
+              combos++;
+            }
+        } else if (r < c) {
+          for (let s = 0; s < 4; s++) {
+            const id1 = RANKS[r1] + SUITS[s], id2 = RANKS[r2] + SUITS[s];
+            if (boardSet.has(id1) || boardSet.has(id2)) continue;
+            const res = postflopStrategyForCardPair(spot, parseCard(id1), parseCard(id2));
+            big += res.mix.big; small += res.mix.small; call += res.mix.call; fold += res.mix.fold;
+            combos++;
+          }
+        } else {
+          for (let s1 = 0; s1 < 4; s1++)
+            for (let s2 = 0; s2 < 4; s2++) {
+              if (s1 === s2) continue;
+              const id1 = RANKS[r1] + SUITS[s1], id2 = RANKS[r2] + SUITS[s2];
+              if (boardSet.has(id1) || boardSet.has(id2)) continue;
+              const res = postflopStrategyForCardPair(spot, parseCard(id1), parseCard(id2));
+              big += res.mix.big; small += res.mix.small; call += res.mix.call; fold += res.mix.fold;
+              combos++;
+            }
+        }
+        m[lbl] = combos === 0
+          ? { big: 0, small: 0, call: 0, fold: 0, outOfRange: true }
+          : { big: Math.round(big / combos), small: Math.round(small / combos), call: Math.round(call / combos), fold: Math.round(fold / combos), outOfRange: false };
+      }
+    }
+    return m;
+  }
+
+  const POSTFLOP_SPOTS = [
+    {
+      id: 'pf_dry_a', tables: ['9max', '6max'], category: 'postflop',
+      texture: 'dry-high', textureLabel: 'Dry Ace-High',
+      title: 'BTN C-Bet · Dry Ace-High', sub: 'SRP · BTN (IP) vs BB · BB checked',
+      heroPos: 'BTN', villainPos: 'BB', reachSpotId: 'btn_open', reachAction: 'big',
+      board: ['As','7d','2c'], pot: 5.5, facingBet: 0, toCall: 0, optimalSize: 33, sizeUnit: 'pct',
+      sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
+      labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: 'Fold', BB: 'Chk' },
+      note: 'On dry A-high boards (A♠7♦2♣), BTN has a huge range & nut advantage while draws are scarce. Betting small (25–33% pot) at high frequency extracts thin value from 7x/pocket pairs and denies equity cheaply.'
+    },
+    {
+      id: 'pf_paired_low', tables: ['9max', '6max'], category: 'postflop',
+      texture: 'paired-low', textureLabel: 'Paired Low',
+      title: 'CO C-Bet · Paired Board', sub: 'SRP · CO (IP) vs BB · BB checked',
+      heroPos: 'CO', villainPos: 'BB', reachSpotId: 'co_open', reachAction: 'big',
+      board: ['9h','9c','4d'], pot: 5.5, facingBet: 0, toCall: 0, optimalSize: 30, sizeUnit: 'pct',
+      sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
+      labels: { big: 'Bet 75%', small: 'Bet 30%', call: 'Check' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Chk' },
+      note: 'Paired low boards heavily favor the preflop raiser because overpairs and Ace/King-high dominate BB\'s missed hands. A small 25–33% range bet prints fold equity while keeping weaker 4x in against your value.'
+    },
+    {
+      id: 'pf_wet_jt', tables: ['9max', '6max'], category: 'postflop',
+      texture: 'wet-dynamic', textureLabel: 'Wet Dynamic',
+      title: 'BTN C-Bet · Wet Dynamic', sub: 'SRP · BTN (IP) vs BB · BB checked',
+      heroPos: 'BTN', villainPos: 'BB', reachSpotId: 'btn_open', reachAction: 'big',
+      board: ['Js','Ts','6h'], pot: 5.5, facingBet: 0, toCall: 0, optimalSize: 75, sizeUnit: 'pct',
+      sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
+      labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: 'Fold', BB: 'Chk' },
+      note: 'On wet connected boards (J♠T♠6♥), many turns flip equity. GTO polarizes: bet LARGE (~75% pot) with strong top pairs, sets, and high-equity draws to charge draws and build pot value, while checking back medium pairs.'
+    },
+    {
+      id: 'pf_low_conn', tables: ['9max', '6max'], category: 'postflop',
+      texture: 'low-connected', textureLabel: 'Low Connected',
+      title: 'LJ/EP C-Bet · Low Connected', sub: 'SRP · EP (IP) vs BB · BB checked',
+      heroPos: 'LJ', heroPos6: 'UTG', villainPos: 'BB', reachSpotId: 'lj_open', reachAction: 'big',
+      board: ['7c','6c','5d'], pot: 5.5, facingBet: 0, toCall: 0, optimalSize: 65, sizeUnit: 'pct',
+      sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
+      labels: { big: 'Bet 65%', small: 'Bet 33%', call: 'Check' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Chk' },
+      note: '7♣6♣5♦ smashes BB\'s calling range (straights, two pairs, sets) while missing EP\'s big broadways. Check at very high frequency to avoid getting check-raised off your equity; bet selectively with strong hands & draws.'
+    },
+    {
+      id: 'pf_monotone', tables: ['9max', '6max'], category: 'postflop',
+      texture: 'monotone', textureLabel: 'Monotone',
+      title: 'BTN C-Bet · Monotone Flop', sub: 'SRP · BTN (IP) vs BB · BB checked',
+      heroPos: 'BTN', villainPos: 'BB', reachSpotId: 'btn_open', reachAction: 'big',
+      board: ['Kd','8d','3d'], pot: 5.5, facingBet: 0, toCall: 0, optimalSize: 30, sizeUnit: 'pct',
+      sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
+      labels: { big: 'Bet 75%', small: 'Bet 30%', call: 'Check' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: 'Fold', BB: 'Chk' },
+      note: 'On monotone flops, flushes cap how much value non-flush hands can target. Big bets fold out worse pairs and isolate you against flushes — use a small 25–33% bet or check.'
+    },
+    {
+      id: 'pf_broadway', tables: ['9max', '6max'], category: 'postflop',
+      texture: 'broadway-dynamic', textureLabel: 'Dynamic Broadway',
+      title: 'CO C-Bet · Dynamic Broadway', sub: 'SRP · CO (IP) vs BB · BB checked',
+      heroPos: 'CO', villainPos: 'BB', reachSpotId: 'co_open', reachAction: 'big',
+      board: ['Ks','Qh','8d'], pot: 5.5, facingBet: 0, toCall: 0, optimalSize: 70, sizeUnit: 'pct',
+      sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
+      labels: { big: 'Bet 70%', small: 'Bet 33%', call: 'Check' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Chk' },
+      note: 'K♠Q♥8♦ gives CO a massive top-end advantage (KK, QQ, AK, KQ) while BB holds lots of Qx and straight draws that must call big bets. Sizing up (~70% pot) maximizes pot value with strong Kx+ and draws.'
+    },
+    {
+      id: 'pf_face_small', tables: ['9max', '6max'], category: 'postflop',
+      texture: 'facing-small-cbet', textureLabel: 'Facing 33% C-Bet',
+      title: 'BB vs BTN · Facing 33% C-Bet', sub: 'SRP · BB (OOP) vs BTN 1.8bb bet',
+      heroPos: 'BB', villainPos: 'BTN', reachSpotId: 'bb_vs_btn', reachAction: 'call',
+      board: ['Ah','9s','4d'], pot: 5.5, facingBet: 1.8, toCall: 1.8, optimalSize: 7.0, sizeUnit: 'xr_bb',
+      sliderMin: 4.0, sliderMax: 13.0, sliderStep: 0.5, presets: [5.0, 6.0, 7.0, 8.5, 10.5],
+      labels: { big: 'Raise ~7bb', call: 'Call 1.8bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Bet', SB: 'Fold' },
+      note: 'Facing a 33% pot c-bet (1.8bb into 5.5bb), pot odds require only 20% equity and MDF is 75%! Defend wide with pairs, gutshots, and backdoors; check-raise ~3.5–4x (~7bb) polarized with two pair+/sets and bluffs.'
+    },
+    {
+      id: 'pf_face_big', tables: ['9max', '6max'], category: 'postflop',
+      texture: 'facing-big-cbet', textureLabel: 'Facing 75% C-Bet',
+      title: 'BB vs CO · Facing 75% C-Bet', sub: 'SRP · BB (OOP) vs CO 4.1bb bet',
+      heroPos: 'BB', villainPos: 'CO', reachSpotId: 'bb_vs_btn', reachAction: 'call',
+      board: ['Ts','8d','5s'], pot: 5.5, facingBet: 4.1, toCall: 4.1, optimalSize: 13.0, sizeUnit: 'xr_bb',
+      sliderMin: 8.5, sliderMax: 22.0, sliderStep: 0.5, presets: [9.5, 11.5, 13.0, 15.5, 18.0],
+      labels: { big: 'Raise ~13bb', call: 'Call 4.1bb', fold: 'Fold' },
+      posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Bet', BTN: 'Fold', SB: 'Fold' },
+      note: 'Facing a large 75% pot bet (4.1bb into 5.5bb), required equity jumps to 30% and MDF drops to 57%. Fold weak unpaired hands, call solid pairs/draws, and check-raise ~3.2x (~13bb) with two pair+, sets, and combo draws.'
+    }
+  ];
+
+  for (const s of POSTFLOP_SPOTS) {
+    s.boardCards = s.board.map(parseCard);
+    s.matrix = buildPostflopMatrix(s);
+  }
+
+  const ALL_SPOTS = [...PREFLOP_SPOTS, ...POSTFLOP_SPOTS];
+
+  // =========================================================
+  // 3. EV MODEL FOR POT VALUE OPTIMIZATION CURVE
+  // =========================================================
+  function computeSizingCurve(spot, heroEval) {
+    const mix = heroEval.mix;
+    const pot = spot.pot;
+    const points = [];
+
+    if (spot.category === 'open') {
+      const opt = spot.optimalSize;
+      const bF = mix.big / 100, cF = (mix.call || 0) / 100, fF = mix.fold / 100;
+      const baseRaiseEv = (bF - 0.45) * 1.85 + (heroEval.tierBonus || 0);
+      // Limp EV: slightly negative/suboptimal on UTG-BTN; genuinely competitive on SB vs BB when cF > 0!
+      let limpEv;
+      if (spot.isSbComplete) {
+        limpEv = cF > 0 ? +((cF - fF * 0.85) * 1.15 + (bF * 0.4)).toFixed(2) : -0.32;
+        if (cF >= bF && cF >= fF) limpEv = Math.max(limpEv, baseRaiseEv + (cF - bF) * 0.25, 0.08);
+      } else {
+        // Open-limping UTG-BTN always leaks EV vs raising (for playable hands) or folding (for junk)
+        limpEv = bF > 0.5 ? +(baseRaiseEv - 0.42).toFixed(2) : -0.34;
+      }
+      const adjRaise = spot.isSbComplete && bF >= cF && bF >= fF ? Math.max(baseRaiseEv, limpEv + (bF - cF) * 0.25, 0.1) : baseRaiseEv;
+
+      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: 0 });
+      points.push({ key: 'call', label: spot.isSbComplete ? 'Limp .5' : 'Limp 1', action: 'call', sizeVal: spot.toCall, ev: +limpEv.toFixed(2) });
+      const sizes = [2.0, 2.5, 3.0, 3.5, 4.5];
+      for (const sz of sizes) {
+        const diff = sz - opt;
+        const sizePenalty = (diff < 0 ? Math.pow(diff * 1.05, 2) : Math.pow(diff * 0.68, 2)) * 0.22;
+        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(adjRaise - sizePenalty).toFixed(2) });
+      }
+    } else if (spot.isBbCheckSpot) {
+      const opt = spot.optimalSize;
+      const bF = mix.big / 100, cF = mix.call / 100;
+      const checkEv = +(0.35 + (heroEval.tierBonus || 0) * 0.7).toFixed(2);
+      const peakRaiseEv = +(checkEv + (bF - cF) * 0.62 + (bF > cF ? 0.14 : -0.18)).toFixed(2);
+      points.push({ key: 'call', label: 'Check', action: 'call', sizeVal: 0, ev: checkEv });
+      const sizes = [2.5, 3.0, 3.5, 4.5, 5.5];
+      for (const sz of sizes) {
+        const rel = (sz - opt) / opt;
+        const pen = Math.pow(rel, 2) * 1.5;
+        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(peakRaiseEv - pen).toFixed(2) });
+      }
+    } else if (spot.category === 'vsopen' || spot.isIsoSpot) {
+      const opt = spot.optimalSize;
+      const bF = mix.big / 100, cF = mix.call / 100, fF = mix.fold / 100;
+      const callEv = cF > 0 ? +((cF - fF * 0.85) * 1.35 + (bF * 0.65)).toFixed(2) : -0.42;
+      const peakRaiseEv = bF > 0 ? +((bF - fF * 0.75) * 1.65 + (cF * 0.55) + 0.12).toFixed(2) : Math.min(callEv - 0.45, -0.55);
+      const adjCall = cF >= bF && cF >= fF ? Math.max(callEv, peakRaiseEv + (cF - bF) * 0.35, 0.08) : callEv;
+      const adjRaise = bF >= cF && bF >= fF ? Math.max(peakRaiseEv, adjCall + (bF - cF) * 0.35, 0.12) : Math.min(peakRaiseEv, adjCall - 0.08);
+      const callEvAdj = spot.id === 'sb_vs_btn' ? Math.min(adjCall - 0.35, -0.18) : adjCall;
+
+      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: 0 });
+      points.push({ key: 'call', label: spot.isIsoSpot ? 'Limp 1' : 'Call', action: 'call', sizeVal: spot.toCall, ev: +callEvAdj.toFixed(2) });
+      const sizes = spot.isIsoSpot
+        ? (opt >= 5 ? [3.0, 4.0, 5.0, 6.5, 8.0] : [2.5, 3.0, 4.0, 5.0, 6.5])
+        : (opt >= 10.5 ? [7.5, 9.5, opt, 13.5, 15.5] : (opt >= 8.5 ? [6.5, 7.5, 9.0, 11.0, 13.0] : [5.5, 6.5, 7.5, 9.5, 11.5]));
+      for (const sz of sizes) {
+        const rel = (sz - opt) / opt;
+        const pen = Math.pow(rel, 2) * (rel < 0 ? 1.85 : 1.45);
+        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(adjRaise - pen).toFixed(2) });
+      }
+    } else if (spot.facingBet > 0) {
+      const opt = spot.optimalSize;
+      const rF = mix.big / 100, cF = mix.call / 100, fF = mix.fold / 100;
+      const str = (heroEval.ev.strength || 40) / 100;
+      const callEv = fF > 0.6 ? -0.38 : +((str * pot * 0.55) + (cF - fF) * 0.65).toFixed(2);
+      const peakRaiseEv = rF > 0.1 ? +(callEv + (rF - cF) * 0.72 + (rF > 0.5 ? 0.18 : -0.14)).toFixed(2) : callEv - 0.55;
+      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: 0 });
+      points.push({ key: 'call', label: 'Call', action: 'call', sizeVal: spot.toCall, ev: +callEv.toFixed(2) });
+      for (const m of [0.68, 0.85, 1.0, 1.22, 1.5]) {
+        const sz = Math.round(opt * m * 2) / 2;
+        const rel = (sz - opt) / opt;
+        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(peakRaiseEv - Math.pow(rel, 2) * 1.85).toFixed(2) });
+      }
+    } else {
+      const bBig = mix.big / 100, bSm = mix.small / 100, chk = mix.call / 100;
+      const str = (heroEval.ev.strength || 40) / 100;
+      const checkEv = +(str * pot * 0.68 + 0.15).toFixed(2);
+      const optPct = bBig > bSm ? 75 : (bSm > 0 ? spot.optimalSize : 33);
+      const bestBetFreq = Math.max(bBig, bSm);
+      const peakBetEv = +(checkEv + (bestBetFreq - chk) * 0.62 + (bestBetFreq > chk ? 0.12 : -0.14)).toFixed(2);
+
+      points.push({ key: 'call', label: 'Check', action: 'call', sizeVal: 0, ev: checkEv });
+      for (const p of [25, 33, 50, 75, 100, 125]) {
+        const dist = (p - optPct) / 100;
+        const asym = optPct <= 40 ? (dist > 0 ? 1.45 : 1.1) : (dist < 0 ? 1.3 : 1.15);
+        points.push({ key: 'sz_' + p, label: p + '%', action: 'bet', sizeVal: p, ev: +(peakBetEv - Math.pow(dist * asym, 2) * 0.95).toFixed(2) });
+      }
+    }
+
+    let maxEv = -Infinity;
+    for (const pt of points) if (pt.ev > maxEv) maxEv = pt.ev;
+    for (const pt of points) pt.isOptimal = Math.abs(pt.ev - maxEv) < 0.005;
+    return { points, maxEv };
+  }
+
+  function interpolateUserEv(curve, action, sizeVal) {
+    const pts = curve.points;
+    if (action === 'fold') return (pts.find(p => p.action === 'fold') || { ev: 0 }).ev;
+    if (action === 'call') return (pts.find(p => p.action === 'call') || { ev: 0 }).ev;
+    const betPts = pts.filter(p => p.action === 'bet').sort((a, b) => a.sizeVal - b.sizeVal);
+    if (!betPts.length) return 0;
+    if (sizeVal <= betPts[0].sizeVal) {
+      const slope = (betPts[1].ev - betPts[0].ev) / (betPts[1].sizeVal - betPts[0].sizeVal);
+      return +(betPts[0].ev - Math.abs((betPts[0].sizeVal - sizeVal) * Math.max(0.01, Math.abs(slope)))).toFixed(2);
+    }
+    if (sizeVal >= betPts[betPts.length - 1].sizeVal) {
+      const last = betPts[betPts.length - 1], prev = betPts[betPts.length - 2];
+      const slope = (last.ev - prev.ev) / (last.sizeVal - prev.sizeVal);
+      return +(last.ev - Math.abs((sizeVal - last.sizeVal) * Math.max(0.01, Math.abs(slope)))).toFixed(2);
+    }
+    for (let i = 0; i < betPts.length - 1; i++) {
+      if (sizeVal >= betPts[i].sizeVal && sizeVal <= betPts[i + 1].sizeVal) {
+        const t = (sizeVal - betPts[i].sizeVal) / (betPts[i + 1].sizeVal - betPts[i].sizeVal);
+        return +(betPts[i].ev + t * (betPts[i + 1].ev - betPts[i].ev)).toFixed(2);
+      }
+    }
+    return betPts[0].ev;
+  }
+
+  // =========================================================
+  // 4. STATE, PERSISTENCE & SMART DEALER
+  // =========================================================
+  const STORAGE_KEY = 'holdem_gto_trainer_v2';
+  const state = {
+    tableSize: '9max',
+    mode: 'all',
+    chartFreq: 'always',
+    fourColor: true,
+    pinnedSpotId: null,
+    handNumber: 0,
+    stats: { hands: 0, good: 0, totalEvLoss: 0, streak: 0 },
+    spot: null,
+    heroCards: [],
+    heroLabel: '',
+    heroEval: null,
+    selectedAction: null,
+    sliderVal: 3.0,
+    answered: false,
+    revealedOnly: false,
+    peeked: false,
+    inspectedHand: null
+  };
+
+  function loadSaved() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.tableSize === '9max' || d.tableSize === '6max') state.tableSize = d.tableSize;
+      if (['always','after','every3','every5','never'].includes(d.chartFreq)) state.chartFreq = d.chartFreq;
+      if (typeof d.fourColor === 'boolean') state.fourColor = d.fourColor;
+      if (d.stats && typeof d.stats.hands === 'number') state.stats = d.stats;
+    } catch (_) {}
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        tableSize: state.tableSize,
+        chartFreq: state.chartFreq,
+        fourColor: state.fourColor,
+        stats: state.stats
+      }));
+    } catch (_) {}
+  }
+
+  function spotsForTable() {
+    return ALL_SPOTS.filter(s => s.tables.includes(state.tableSize));
+  }
+
+  function heroPositionFor(spot) {
+    return state.tableSize === '6max' && spot.heroPos6 ? spot.heroPos6 : spot.heroPos;
+  }
+
+  function populateSpotSelect() {
+    const sel = $('spotSelect');
+    const avail = spotsForTable();
+    const groups = [
+      { label: 'Preflop Open (First In)', items: avail.filter(s => s.category === 'open') },
+      { label: 'Home-Game Limpers & Iso', items: avail.filter(s => s.category === 'limp') },
+      { label: 'Facing a Raise (3-Bet / Defend)', items: avail.filter(s => s.category === 'vsopen') },
+      { label: 'Postflop Flop Value & Sizing', items: avail.filter(s => s.category === 'postflop') }
+    ].filter(g => g.items.length > 0);
+    sel.innerHTML = groups.map(g =>
+      `<optgroup label="${g.label}">${g.items.map(s => `<option value="${s.id}">${s.title}</option>`).join('')}</optgroup>`
+    ).join('');
+  }
+
+  function pickSpot() {
+    const avail = spotsForTable();
+    if (state.pinnedSpotId) {
+      const pinned = avail.find(s => s.id === state.pinnedSpotId);
+      if (pinned) return pinned;
+    }
+    const pool = state.mode === 'all' ? avail : avail.filter(s => s.category === state.mode);
+    const filtered = pool.length > 1 && state.spot ? pool.filter(s => s.id !== state.spot.id) : pool;
+    return filtered[Math.floor(Math.random() * filtered.length)] || avail[0];
+  }
+
+  function buildDealtHand(spot, r, c, lbl) {
+    const boardSet = new Set(spot.board || []);
+    const r1 = Math.min(r, c), r2 = Math.max(r, c);
+    const validPairs = [];
+    if (r === c) {
+      for (let s1 = 0; s1 < 4; s1++)
+        for (let s2 = s1 + 1; s2 < 4; s2++) {
+          const a = RANKS[r1] + SUITS[s1], b = RANKS[r2] + SUITS[s2];
+          if (!boardSet.has(a) && !boardSet.has(b)) validPairs.push([a, b]);
+        }
+    } else if (r < c) {
+      for (let s = 0; s < 4; s++) {
+        const a = RANKS[r1] + SUITS[s], b = RANKS[r2] + SUITS[s];
+        if (!boardSet.has(a) && !boardSet.has(b)) validPairs.push([a, b]);
+      }
+    } else {
+      for (let s1 = 0; s1 < 4; s1++)
+        for (let s2 = 0; s2 < 4; s2++) {
+          if (s1 === s2) continue;
+          const a = RANKS[r1] + SUITS[s1], b = RANKS[r2] + SUITS[s2];
+          if (!boardSet.has(a) && !boardSet.has(b)) validPairs.push([a, b]);
+        }
+    }
+    if (!validPairs.length) return null;
+
+    const pair = validPairs[Math.floor(Math.random() * validPairs.length)];
+    const cards = pair.map(parseCard);
+
+    let heroEval;
+    if (spot.category === 'postflop') {
+      heroEval = postflopStrategyForCardPair(spot, cards[0], cards[1]);
+    } else {
+      const m = spot.matrix[lbl];
+      const tierBonus = (12 - r1) * 0.05 + (r === c ? 0.35 : 0) + (r < c ? 0.15 : 0);
+      heroEval = {
+        mix: { big: m.big, small: m.small || 0, call: m.call, fold: m.fold },
+        optSize: spot.optimalSize,
+        ev: { label: r === c ? 'Pocket Pair' : (r < c ? 'Suited' : 'Offsuit'), strength: 50 },
+        tierBonus
+      };
+    }
+    return { cards, lbl, heroEval };
+  }
+
+  function dealHeroHand(spot, forceLabel = null) {
+    if (forceLabel) {
+      for (let r = 0; r < 13; r++)
+        for (let c = 0; c < 13; c++)
+          if (handLabel(r, c) === forceLabel) {
+            const res = buildDealtHand(spot, r, c, forceLabel);
+            if (res) return res;
+          }
+    }
+    const candidates = [];
+    for (let r = 0; r < 13; r++) {
+      for (let c = 0; c < 13; c++) {
+        const lbl = handLabel(r, c);
+        const cell = spot.matrix[lbl];
+        if (cell.outOfRange) continue;
+        let weight = 1;
+        if (spot.category !== 'postflop') {
+          const maxF = Math.max(cell.big, cell.small, cell.call, cell.fold);
+          if (maxF < 95) weight = 4.2;
+          else if (cell.big === 100 || cell.call === 100) weight = 2.4;
+          else weight = 0.45;
+        } else {
+          const maxF = Math.max(cell.big, cell.small, cell.call, cell.fold);
+          weight = maxF < 85 ? 2.8 : 1.6;
+        }
+        candidates.push({ r, c, lbl, weight });
+      }
+    }
+    const totalW = candidates.reduce((s, x) => s + x.weight, 0);
+    let pick = Math.random() * totalW;
+    let chosen = candidates[0];
+    for (const cand of candidates) {
+      pick -= cand.weight;
+      if (pick <= 0) { chosen = cand; break; }
+    }
+    return buildDealtHand(spot, chosen.r, chosen.c, chosen.lbl);
+  }
+
+  function applySpotAndHand(spot, forceLabel = null) {
+    state.handNumber++;
+    state.spot = spot;
+    const dealt = dealHeroHand(spot, forceLabel);
+    state.heroCards = dealt.cards;
+    state.heroLabel = dealt.lbl;
+    state.heroEval = dealt.heroEval;
+    state.answered = false;
+    state.revealedOnly = false;
+    state.peeked = false;
+    state.inspectedHand = dealt.lbl;
+
+    const s = state.spot;
+    if (s.sizeUnit === 'pct') state.sliderVal = 50;
+    else state.sliderVal = s.presets[2];
+
+    state.selectedAction = (s.category === 'postflop' && s.facingBet === 0) || s.category === 'open' || s.isIsoSpot ? 'bet' : 'call';
+    renderAll();
+  }
+
+  function newHand() {
+    applySpotAndHand(pickSpot(), null);
+  }
+
+  // =========================================================
+  // 5. CHART VISIBILITY LOGIC
+  // =========================================================
+  function isChartVisible() {
+    if (state.peeked) return true;
+    switch (state.chartFreq) {
+      case 'always': return true;
+      case 'after': return state.answered;
+      case 'every3': return state.answered || (state.handNumber % 3 === 0);
+      case 'every5': return state.answered || (state.handNumber % 5 === 0);
+      case 'never': return false;
+      default: return state.answered;
+    }
+  }
+
+  // =========================================================
+  // 6. RENDERING
+  // =========================================================
+  const $ = id => document.getElementById(id);
+
+  function renderCardHTML(card, small = false) {
+    return `<div class="pcard${small ? ' sm' : ''} suit-${card.s}">
+      <span class="pcard-rank">${RANKS[card.r]}</span>
+      <span class="pcard-suit">${SUIT_SYM[card.s]}</span>
+    </div>`;
+  }
+
+  function renderPositions() {
+    const s = state.spot;
+    const seats = state.tableSize === '9max' ? POS_9 : POS_6;
+    const heroP = heroPositionFor(s);
+    const acts = (state.tableSize === '6max' && s.posActions6) ? s.posActions6 : s.posActions;
+    const strip = $('posStrip');
+    strip.className = 'pos-strip' + (state.tableSize === '9max' ? ' nine-max' : '');
+    strip.innerHTML = seats.map(p => {
+      const isHero = p === heroP;
+      const isVillain = p === s.villainPos;
+      const act = isHero ? 'YOU' : (acts[p] || 'Wait');
+      const isLimper = !isHero && act === 'Limp';
+      const cls = isHero ? 'hero' : (isVillain ? 'villain' : (isLimper ? 'limper' : (act === 'Fold' ? 'folded' : '')));
+      return `<div class="pos-chip ${cls}">${p}<span class="pos-act">${act}</span></div>`;
+    }).join('');
+  }
+
+  function renderFelt() {
+    const s = state.spot;
+    $('feltBox').classList.toggle('four-color', state.fourColor);
+    $('heroCards').innerHTML = state.heroCards.map(c => renderCardHTML(c, false)).join('');
+    if (s.board && s.board.length) {
+      $('boardSection').style.display = '';
+      $('boardLbl').textContent = 'Flop · ' + s.textureLabel;
+      $('boardCards').innerHTML = s.boardCards.map(c => renderCardHTML(c, true)).join('');
+    } else {
+      $('boardSection').style.display = 'none';
+    }
+    const totalPot = s.facingBet ? +(s.pot + s.facingBet).toFixed(1) : s.pot;
+    $('potMain').textContent = s.facingBet
+      ? `Pot: ${totalPot} bb (Facing ${s.facingBet} bb)`
+      : `Pot: ${s.pot} bb`;
+    const callNote = s.isBbCheckSpot
+      ? 'Free Check (1bb already in)'
+      : (s.toCall ? `${s.toCall}bb to call/limp` : 'Unopened pot');
+    $('potDetail').textContent = s.category === 'postflop'
+      ? `Effective Stack: ${(100 - s.pot / 2).toFixed(1)} bb`
+      : `100 bb stacks · ${callNote}`;
+
+    $('handCodeTag').textContent = state.heroLabel;
+    $('handStrengthTag').textContent = state.heroEval.ev.label;
+  }
+
+  function renderActions() {
+    const s = state.spot;
+    const grid = $('actionGrid');
+    const btns = [];
+
+    if (s.category === 'open') {
+      grid.className = 'actions-grid';
+      btns.push({ id: 'fold', label: 'Fold', sub: '0 bb', selCls: 'sel-fold' });
+      btns.push({ id: 'call', label: s.isSbComplete ? 'Limp' : 'Limp (Call)', sub: s.toCall + ' bb', selCls: 'sel-call' });
+      btns.push({ id: 'bet', label: 'Raise', sub: state.sliderVal.toFixed(1) + ' bb', selCls: 'sel-bet' });
+    } else if (s.isBbCheckSpot) {
+      grid.className = 'actions-grid two-col';
+      btns.push({ id: 'call', label: 'Check', sub: '0 bb (Free)', selCls: 'sel-call' });
+      btns.push({ id: 'bet', label: 'Raise', sub: state.sliderVal.toFixed(1) + ' bb', selCls: 'sel-bet' });
+    } else if (s.isIsoSpot) {
+      grid.className = 'actions-grid';
+      btns.push({ id: 'fold', label: 'Fold', sub: '0 bb', selCls: 'sel-fold' });
+      btns.push({ id: 'call', label: 'Over-Limp', sub: '1.0 bb', selCls: 'sel-call' });
+      btns.push({ id: 'bet', label: 'Iso-Raise', sub: state.sliderVal.toFixed(1) + ' bb', selCls: 'sel-bet' });
+    } else if (s.category === 'vsopen') {
+      grid.className = 'actions-grid';
+      btns.push({ id: 'fold', label: 'Fold', sub: '0 bb', selCls: 'sel-fold' });
+      btns.push({ id: 'call', label: 'Call', sub: s.toCall + ' bb', selCls: 'sel-call' });
+      btns.push({ id: 'bet', label: '3-Bet', sub: state.sliderVal.toFixed(1) + ' bb', selCls: 'sel-bet' });
+    } else if (s.facingBet > 0) {
+      grid.className = 'actions-grid';
+      btns.push({ id: 'fold', label: 'Fold', sub: '0 bb', selCls: 'sel-fold' });
+      btns.push({ id: 'call', label: 'Call', sub: s.toCall + ' bb', selCls: 'sel-call' });
+      btns.push({ id: 'bet', label: 'Check-Raise', sub: state.sliderVal.toFixed(1) + ' bb', selCls: 'sel-bet' });
+    } else {
+      grid.className = 'actions-grid two-col';
+      btns.push({ id: 'call', label: 'Check', sub: '0 bb', selCls: 'sel-call' });
+      const bbAmt = +(s.pot * state.sliderVal / 100).toFixed(1);
+      btns.push({ id: 'bet', label: 'Bet', sub: `${bbAmt} bb (${state.sliderVal}%)`, selCls: 'sel-bet' });
+    }
+
+    grid.innerHTML = btns.map(b => `
+      <button class="act-btn ${state.selectedAction === b.id ? b.selCls : ''}" data-act="${b.id}" ${state.answered ? 'disabled' : ''}>
+        <span>${b.label}</span>
+        <span class="act-sub">${b.sub}</span>
+      </button>
+    `).join('');
+
+    grid.querySelectorAll('.act-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.answered) return;
+        state.selectedAction = btn.dataset.act;
+        renderActions();
+        renderSliderAndOdds();
+      });
+    });
+  }
+
+  function renderSliderAndOdds() {
+    const s = state.spot;
+    const slider = $('sizeSlider');
+    slider.min = s.sliderMin;
+    slider.max = s.sliderMax;
+    slider.step = s.sliderStep;
+    slider.value = state.sliderVal;
+    slider.disabled = state.answered;
+
+    const isBet = state.selectedAction === 'bet';
+    $('sliderBox').classList.toggle('dimmed', !isBet && !state.answered);
+
+    // GTO Optimal Pin on slider track when answered/revealed
+    const pin = $('sliderGtoPin');
+    const trackWrap = $('sliderTrackWrap');
+    const betFreq = (state.heroEval.mix.big || 0) + (state.heroEval.mix.small || 0);
+    if (state.answered && betFreq >= 20) {
+      const optVal = state.heroEval.optSize;
+      const pct = Math.max(8, Math.min(92, ((optVal - s.sliderMin) / (s.sliderMax - s.sliderMin)) * 100));
+      pin.style.left = pct.toFixed(1) + '%';
+      pin.textContent = s.sizeUnit === 'pct' ? `★ ${optVal}%` : `★ ${optVal}bb`;
+      pin.classList.add('show');
+      trackWrap.classList.add('has-pin');
+    } else {
+      pin.classList.remove('show');
+      trackWrap.classList.remove('has-pin');
+    }
+
+    let betExact = state.sliderVal;
+    let readout = '';
+    if (s.sizeUnit === 'pct') {
+      betExact = s.pot * state.sliderVal / 100;
+      $('sliderLbl').textContent = 'C-Bet Sizing';
+      readout = `${+betExact.toFixed(1)} bb (${state.sliderVal}% pot)`;
+    } else if (s.sizeUnit === 'xr_bb') {
+      $('sliderLbl').textContent = 'Check-Raise Sizing';
+      readout = `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.facingBet).toFixed(1)}x bet)`;
+    } else if (s.category === 'vsopen') {
+      $('sliderLbl').textContent = '3-Bet Sizing';
+      readout = `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.openSize).toFixed(1)}x open)`;
+    } else if (s.isIsoSpot || s.isBbCheckSpot) {
+      $('sliderLbl').textContent = 'Iso-Raise Sizing';
+      readout = `${state.sliderVal.toFixed(1)} bb`;
+    } else {
+      $('sliderLbl').textContent = 'Open Raise Sizing';
+      readout = `${state.sliderVal.toFixed(1)} bb`;
+    }
+    $('sliderReadout').textContent = isBet ? readout : `Slide to Bet/Raise (${readout})`;
+
+    $('presetsRow').innerHTML = s.presets.map(p => {
+      const lbl = s.sizeUnit === 'pct' ? `${p}%` : `${p}bb`;
+      const active = isBet && Math.abs(state.sliderVal - p) < 0.01;
+      return `<button class="preset-btn ${active ? 'active' : ''}" data-p="${p}" ${state.answered ? 'disabled' : ''}>${lbl}</button>`;
+    }).join('');
+    $('presetsRow').querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.answered) return;
+        state.selectedAction = 'bet';
+        state.sliderVal = parseFloat(btn.dataset.p);
+        renderActions();
+        renderSliderAndOdds();
+      });
+    });
+
+    // Live GTO Math Strip
+    let cells = [];
+    if (isBet) {
+      const curPot = s.facingBet ? (s.pot + s.facingBet) : s.pot;
+      const risk = s.isSbComplete ? betExact - 0.5 : (s.isBbCheckSpot ? betExact - 1.0 : betExact);
+      const alpha = Math.round((risk / (curPot + risk)) * 100);
+      const vilPotOdds = Math.round((betExact / (curPot + 2 * betExact)) * 100);
+      const vbRatio = ((curPot + betExact) / Math.max(0.1, betExact)).toFixed(1);
+      cells = [
+        { k: 'Bluff Needs Fold', v: `${alpha}%` },
+        { k: 'Villain Pot Odds', v: `${vilPotOdds}%` },
+        { k: 'GTO Value : Bluff', v: `${vbRatio} : 1` }
+      ];
+    } else if (s.facingBet > 0 || (s.category === 'vsopen' && s.toCall > 0)) {
+      const bet = s.facingBet || s.openSize;
+      const potBefore = s.facingBet ? s.pot : 1.5;
+      const finalPot = (s.facingBet ? s.pot + s.facingBet : s.pot) + s.toCall;
+      const reqEq = Math.round((s.toCall / finalPot) * 100);
+      const mdf = Math.round((potBefore / (potBefore + bet)) * 100);
+      cells = [
+        { k: 'Call Req. Equity', v: `${reqEq}%` },
+        { k: 'MDF (Defend)', v: `${mdf}%` },
+        { k: 'Pot After Call', v: `${finalPot.toFixed(1)} bb` }
+      ];
+    } else if (s.toCall > 0) {
+      const finalPot = s.pot + s.toCall;
+      const reqEq = Math.round((s.toCall / finalPot) * 100);
+      cells = [
+        { k: 'Limp Pot Odds', v: `${reqEq}%` },
+        { k: 'Fold Equity', v: '0% (Multiway)' },
+        { k: 'Pot After Limp', v: `${finalPot.toFixed(1)} bb` }
+      ];
+    } else {
+      cells = [
+        { k: 'Action', v: 'Free Check' },
+        { k: 'Pot Control', v: `${s.pot} bb pot` },
+        { k: 'Equity Realized', v: 'Next Street' }
+      ];
+    }
+    $('oddsStrip').innerHTML = cells.map(c => `
+      <div class="odds-cell">
+        <span class="odds-k">${c.k}</span>
+        <span class="odds-v">${c.v}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderRangeChart() {
+    const s = state.spot;
+    const visible = isChartVisible();
+    const heroP = heroPositionFor(s);
+
+    let totCombos = 0, wBig = 0, wSmall = 0, wCall = 0, wFold = 0;
+    for (let r = 0; r < 13; r++) {
+      for (let c = 0; c < 13; c++) {
+        const lbl = handLabel(r, c);
+        const cell = s.matrix[lbl];
+        if (cell.outOfRange) continue;
+        const combos = r === c ? 6 : (r < c ? 4 : 12);
+        totCombos += combos;
+        wBig += combos * (cell.big || 0);
+        wSmall += combos * (cell.small || 0);
+        wCall += combos * (cell.call || 0);
+        wFold += combos * (cell.fold || 0);
+      }
+    }
+    const pBig = totCombos ? Math.round(wBig / totCombos) : 0;
+    const pSmall = totCombos ? Math.round(wSmall / totCombos) : 0;
+    const pCall = totCombos ? Math.round(wCall / totCombos) : 0;
+    const pFold = totCombos ? Math.round(wFold / totCombos) : 0;
+
+    $('chartTitle').textContent = s.category === 'postflop'
+      ? `${heroP} Flop Strategy`
+      : `${heroP} Range (${state.tableSize === '9max' ? '9-Max' : '6-Max'})`;
+
+    const legItems = [];
+    if (s.labels.big && (pBig > 0 || s.category !== 'postflop')) legItems.push(`<span class="leg-item"><span class="leg-dot c-big"></span>${s.labels.big} (${pBig}%)</span>`);
+    if (s.labels.small && pSmall > 0) legItems.push(`<span class="leg-item"><span class="leg-dot c-small"></span>${s.labels.small} (${pSmall}%)</span>`);
+    if (s.labels.call && (pCall > 0 || s.category !== 'open')) legItems.push(`<span class="leg-item"><span class="leg-dot c-call"></span>${s.labels.call} (${pCall}%)</span>`);
+    if (s.labels.fold) legItems.push(`<span class="leg-item"><span class="leg-dot c-fold"></span>${s.labels.fold} (${pFold}%)</span>`);
+    $('chartLegend').innerHTML = visible ? legItems.join('') : '<span class="leg-item">Hidden during drill</span>';
+
+    if (!visible) {
+      $('rangeMatrix').style.display = 'none';
+      $('chartHiddenBox').style.display = 'flex';
+      $('inspectorBox').style.display = 'none';
+      if (state.chartFreq === 'after') {
+        $('hiddenTitle').textContent = 'Chart Reveals After Answer';
+        $('hiddenSub').textContent = 'Decide your play (or hit Solution) to reveal the full range matrix.';
+      } else if (state.chartFreq === 'every3' || state.chartFreq === 'every5') {
+        const mod = state.chartFreq === 'every3' ? 3 : 5;
+        const rem = mod - (state.handNumber % mod);
+        $('hiddenTitle').textContent = `Chart Hidden (Peeks in ${rem} hand${rem > 1 ? 's' : ''})`;
+        $('hiddenSub').textContent = `Every ${mod === 3 ? '3rd' : '5th'} hand shows the live chart before you act.`;
+      } else {
+        $('hiddenTitle').textContent = 'Blind Drill Mode';
+        $('hiddenSub').textContent = 'Range chart is off. Use Peek anytime to check the solver matrix.';
+      }
+      return;
+    }
+
+    $('rangeMatrix').style.display = 'grid';
+    $('chartHiddenBox').style.display = 'none';
+    $('inspectorBox').style.display = 'flex';
+
+    const cellsHtml = [];
+    for (let r = 0; r < 13; r++) {
+      for (let c = 0; c < 13; c++) {
+        const lbl = handLabel(r, c);
+        const m = s.matrix[lbl];
+        const isHero = lbl === state.heroLabel;
+        const isInsp = lbl === state.inspectedHand;
+        const activeFill = (m.big || 0) + (m.small || 0) + (m.call || 0);
+        const strongFill = !m.outOfRange && activeFill >= 55;
+        const cls = [
+          'cell',
+          m.outOfRange ? 'out-of-range' : '',
+          strongFill ? 'strong-fill' : '',
+          isHero ? 'hero-cell' : '',
+          isInsp && !isHero ? 'inspected-cell' : ''
+        ].filter(Boolean).join(' ');
+
+        const bars = m.outOfRange ? '' : `
+          <div class="cell-bars">
+            ${m.big ? `<div class="bar-seg c-big" style="width:${m.big}%"></div>` : ''}
+            ${m.small ? `<div class="bar-seg c-small" style="width:${m.small}%"></div>` : ''}
+            ${m.call ? `<div class="bar-seg c-call" style="width:${m.call}%"></div>` : ''}
+          </div>`;
+        cellsHtml.push(`<div class="${cls}" data-hand="${lbl}">${bars}<span class="cell-lbl">${lbl}</span></div>`);
+      }
+    }
+    const matEl = $('rangeMatrix');
+    matEl.innerHTML = cellsHtml.join('');
+    matEl.querySelectorAll('.cell').forEach(el => {
+      el.addEventListener('click', () => {
+        state.inspectedHand = el.dataset.hand;
+        renderInspector();
+        matEl.querySelectorAll('.inspected-cell').forEach(x => x.classList.remove('inspected-cell'));
+        if (el.dataset.hand !== state.heroLabel) el.classList.add('inspected-cell');
+      });
+    });
+
+    renderInspector();
+  }
+
+  function renderInspector() {
+    const s = state.spot;
+    const h = state.inspectedHand || state.heroLabel;
+    const m = s.matrix[h];
+    const isHero = h === state.heroLabel;
+    const heroP = heroPositionFor(s);
+    $('inspHand').textContent = isHero ? `${h} (Your Hand)` : h;
+
+    const tryBtn = $('tryHandBtn');
+    if (!m || m.outOfRange) {
+      $('inspMix').innerHTML = `<span style="color:var(--muted-foreground)">Folded preflop (not in ${heroP} range)</span>`;
+      tryBtn.style.display = 'none';
+      return;
+    }
+    tryBtn.style.display = isHero ? 'none' : '';
+
+    const mix = (isHero && s.category === 'postflop') ? state.heroEval.mix : m;
+    const parts = [];
+    if (s.labels.big && mix.big > 0) parts.push(`<span style="color:var(--destructive,#ef4444);font-weight:700">${s.labels.big}: ${mix.big}%</span>`);
+    if (s.labels.small && mix.small > 0) parts.push(`<span style="color:var(--warning,#d97706);font-weight:700">${s.labels.small}: ${mix.small}%</span>`);
+    if (s.labels.call && mix.call > 0) parts.push(`<span style="color:var(--success,#16a34a);font-weight:700">${s.labels.call}: ${mix.call}%</span>`);
+    if (s.labels.fold && mix.fold > 0) parts.push(`<span style="color:var(--muted-foreground,#71717a)">${s.labels.fold}: ${mix.fold}%</span>`);
+    $('inspMix').innerHTML = parts.join(' · ');
+  }
+
+  function renderEvSvg(curve, userAction, userSizeVal, userEv, showUserPick = true) {
+    const svg = $('evSvg');
+    const pts = curve.points;
+    const W = 360, H = 118;
+    const padL = 34, padR = 16, padT = 18, padB = 24;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const allEvs = showUserPick ? [...pts.map(p => p.ev), userEv] : pts.map(p => p.ev);
+    let minEv = Math.min(...allEvs, 0);
+    let maxEv = Math.max(...allEvs, 0.2);
+    if (maxEv - minEv < 0.4) { maxEv += 0.2; minEv -= 0.2; }
+    const rng = maxEv - minEv;
+    const yFor = v => padT + plotH - ((v - minEv) / rng) * plotH;
+    const xFor = i => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+
+    const y0 = yFor(0);
+    let html = `<line x1="${padL}" y1="${y0.toFixed(1)}" x2="${W - padR}" y2="${y0.toFixed(1)}" stroke="var(--border,#a1a1aa)" stroke-dasharray="3,3" stroke-width="1" />`;
+    html += `<text x="${padL - 4}" y="${padT + 4}" text-anchor="end" fill="var(--muted-foreground,#71717a)" font-size="9" font-family="var(--font-mono,monospace)">${maxEv >= 0 ? '+' : ''}${maxEv.toFixed(1)}</text>`;
+    html += `<text x="${padL - 4}" y="${padT + plotH + 3}" text-anchor="end" fill="var(--muted-foreground,#71717a)" font-size="9" font-family="var(--font-mono,monospace)">${minEv >= 0 ? '+' : ''}${minEv.toFixed(1)}</text>`;
+
+    const betIndices = pts.map((p, i) => ({ p, i })).filter(x => x.p.action === 'bet');
+    if (betIndices.length >= 2) {
+      const d = betIndices.map((x, idx) => `${idx === 0 ? 'M' : 'L'}${xFor(x.i).toFixed(1)},${yFor(x.p.ev).toFixed(1)}`).join(' ');
+      html += `<path d="${d}" fill="none" stroke="var(--primary,#2563eb)" stroke-width="2" stroke-linejoin="round" />`;
+    }
+
+    pts.forEach((p, i) => {
+      const cx = xFor(i), cy = yFor(p.ev);
+      const isOpt = p.isOptimal;
+      if (p.action !== 'bet') {
+        const barColor = p.action === 'call' ? 'var(--success,#22c55e)' : 'var(--muted-foreground,#71717a)';
+        const barTop = Math.min(cy, y0), barH = Math.max(2, Math.abs(cy - y0));
+        html += `<rect x="${(cx - 8).toFixed(1)}" y="${barTop.toFixed(1)}" width="16" height="${barH.toFixed(1)}" rx="3" fill="${barColor}" opacity="0.35" />`;
+      }
+      html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isOpt ? 5 : 3.2}" fill="${isOpt ? 'var(--success,#22c55e)' : 'var(--primary,#2563eb)'}" stroke="var(--card,#ffffff)" stroke-width="1.5" />`;
+      if (isOpt) {
+        html += `<text x="${cx.toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="middle" fill="var(--success,#16a34a)" font-size="9.5" font-weight="700" font-family="var(--font-mono,monospace)">★ ${p.ev >= 0 ? '+' : ''}${p.ev.toFixed(2)}</text>`;
+      }
+      html += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--muted-foreground,#71717a)" font-size="8.5" font-family="var(--font-mono,monospace)">${p.label}</text>`;
+    });
+
+    if (showUserPick) {
+      let ux = xFor(0);
+      if (userAction !== 'bet') {
+        const idx = pts.findIndex(p => p.action === userAction);
+        if (idx >= 0) ux = xFor(idx);
+      } else if (betIndices.length >= 2) {
+        const first = betIndices[0], last = betIndices[betIndices.length - 1];
+        const clamped = Math.max(first.p.sizeVal, Math.min(last.p.sizeVal, userSizeVal));
+        let placed = false;
+        for (let k = 0; k < betIndices.length - 1; k++) {
+          const a = betIndices[k], b = betIndices[k + 1];
+          if (clamped >= a.p.sizeVal && clamped <= b.p.sizeVal) {
+            const t = (clamped - a.p.sizeVal) / (b.p.sizeVal - a.p.sizeVal);
+            ux = xFor(a.i) + t * (xFor(b.i) - xFor(a.i));
+            placed = true; break;
+          }
+        }
+        if (!placed) ux = xFor(first.i);
+      }
+      const uy = yFor(userEv);
+      const loss = curve.maxEv - userEv;
+      const uColor = loss <= 0.08 ? 'var(--success,#22c55e)' : (loss <= 0.28 ? 'var(--warning,#f59e0b)' : 'var(--destructive,#ef4444)');
+      html += `<circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="5.5" fill="none" stroke="${uColor}" stroke-width="2.5" />`;
+      html += `<circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="2.2" fill="${uColor}" />`;
+    }
+
+    svg.innerHTML = html;
+  }
+
+  function renderStats() {
+    const st = state.stats;
+    $('stHands').textContent = st.hands;
+    $('stAcc').textContent = st.hands ? Math.round((st.good / st.hands) * 100) + '%' : '—';
+    const avgLoss = st.hands ? -(st.totalEvLoss / st.hands) : 0;
+    $('stEv').textContent = (avgLoss === 0 ? '0.00' : avgLoss.toFixed(2)) + 'bb';
+    $('stStreak').textContent = st.streak;
+  }
+
+  function renderAll() {
+    const s = state.spot;
+    $('spotSelect').value = s.id;
+    const isPinned = state.pinnedSpotId === s.id;
+    $('pinSpotBtn').classList.toggle('active', isPinned);
+    $('pinSpotBtn').textContent = isPinned ? 'Pinned' : 'Pin';
+    $('spotSub').textContent = s.sub;
+    const badgeMap = { open: 'OPEN', limp: 'VS LIMP', vsopen: 'VS RAISE', postflop: 'FLOP' };
+    $('spotBadge').textContent = badgeMap[s.category] || 'GTO';
+
+    renderPositions();
+    renderFelt();
+    renderActions();
+    renderSliderAndOdds();
+    renderRangeChart();
+    renderStats();
+
+    $('submitBtn').textContent = state.answered ? 'Next Hand →' : 'Lock In Play';
+    $('solutionBtn').classList.toggle('hidden', state.answered);
+    $('feedbackPanel').classList.toggle('hidden', !state.answered);
+  }
+
+  // =========================================================
+  // 7. GRADING, SOLUTION BREAKDOWN & COACHING
+  // =========================================================
+  function describeHandRole(s, lbl, heroEval) {
+    const mix = heroEval.mix;
+    const heroP = heroPositionFor(s);
+    if (s.category === 'open') {
+      if (s.isSbComplete) {
+        if (mix.big >= 70) return `SB Value / Polar Raise — strong enough to build the pot and punish BB's wide range.`;
+        if (mix.call >= 55) return `SB Limp / Complete — realizes equity cleanly for 0.5bb without getting 3-bet off its equity.`;
+        if (mix.fold >= 70) return `SB Fold — too weak to win postflop OOP even for half a blind.`;
+        return `SB Mixed Open — alternates between raising 3bb and completing 0.5bb to stay balanced.`;
+      }
+      if (mix.big >= 85) return `Clear Open — ${lbl} is strong enough to raise first in from ${heroP}. Never limp it.`;
+      if (mix.big >= 25) return `Borderline Mix (${mix.big}% open) — right on ${heroP}'s opening threshold; raise or fold is near 0 EV.`;
+      return `Disciplined Fold — too weak or dominated from ${heroP} with many players left behind.`;
+    }
+    if (s.isBbCheckSpot) {
+      if (mix.big >= 70) return `Value Iso-Raise — beats SB's capped limp range; build a pot in position now.`;
+      if (mix.big >= 30) return `Polar Bluff / Thin Iso — takes down dead money preflop or plays nicely in position.`;
+      return `Free Check — medium/playable hand that realizes equity happily for 0bb; never fold!`;
+    }
+    if (s.isIsoSpot) {
+      if (mix.big >= 70) return `Iso-Raise Value — dominates limpers' weak capped ranges; charge them to play OOP against you.`;
+      if (mix.call >= 55) return `Multiway Over-Limp — loves seeing a cheap multiway flop for 1bb to hit sets/flushes/straights.`;
+      return `Fold — dominated offsuit junk loses money even in cheap limped pots.`;
+    }
+    if (s.category === 'vsopen') {
+      const isWheelAce = /^A[2-5]s$/.test(lbl);
+      const isPair = lbl.length === 2;
+      if (mix.big >= 70 && isWheelAce) return `Polar 3-Bet Bluff — blocks AA/AK while keeping nut-flush & wheel equity when called.`;
+      if (mix.big >= 70) return `Linear Value 3-Bet — dominates ${s.villainPos}'s continuing range; build the pot while ahead.`;
+      if (mix.call >= 65 && isPair) return `Set-Mine / Equity Call — too strong to fold, hates facing a 4-bet; call and realize equity.`;
+      if (mix.call >= 65) return `Defend Call — realizes equity well vs ${s.villainPos}'s open range at these pot odds.`;
+      if (mix.fold >= 70) return `Disciplined Fold — dominated or under-realizes equity against ${s.villainPos}'s range.`;
+      return `Mixed Threshold Hand — blends ${mix.big > 0 ? '3-betting' : 'calling'} and ${mix.fold > 0 ? 'folding' : 'calling'} to stay balanced.`;
+    }
+    const { made, draw, label } = heroEval.ev;
+    if (s.facingBet > 0) {
+      if (made === 'monster' || made === 'strong') return `${label} (Fast-Play Value) — check-raise to build the pot now against strong top pairs & draws.`;
+      if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'oesd') return `${label} (Semi-Bluff / Defend) — strong equity + fold equity makes check-raising or calling clearly +EV.`;
+      if (made === 'overpair' || made === 'topPairGood' || made === 'topPairWeak') return `${label} (Bluff-Catcher / Call) — beats villain's bluffs and thin bets; calling keeps bluffs in.`;
+      if (made === 'medPair' || made === 'weakPair') return `${label} (Marginal Defend) — priced in vs small bets, folds more facing 75% pot pressure.`;
+      if (mix.fold >= 60) return `${label} (Give Up) — lacks equity and clean outs to meet required pot odds.`;
+      return `${label} (Thin Peel / Float) — backdoor equity and cheap pot odds justify defending vs a small c-bet.`;
+    }
+    if (made === 'monster' || made === 'strong') return `${label} (Nutted Value) — builds the pot immediately using this texture's preferred sizing.`;
+    if (made === 'overpair' || made === 'topPairGood') return `${label} (Strong Value) — extracts from worse pairs and denies free equity to draws/overcards.`;
+    if (made === 'topPairWeak' || made === 'medPair' || made === 'weakPair') return `${label} (Medium Showdown Value) — prefers pot control (check or small bet) over bloating against better hands.`;
+    if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return `${label} (High-Equity Semi-Bluff) — wins immediately via folds AND retains strong equity when called.`;
+    if (draw === 'gutshot' || draw === 'bd') return `${label} (Bluff Candidate) — low showdown value with turn equity makes a great c-bet bluff.`;
+    return `${label} (Low Equity) — only bluffs when your range advantage lets small bets print folds; otherwise give up.`;
+  }
+
+  function populateBreakdownPanel({ curve, userAction, userSizeVal, userEv, evLoss, isSolution, isGood, isClose, sizingDeltaNote }) {
+    const s = state.spot;
+    const mix = state.heroEval.mix;
+    const optPt = curve.points.find(p => p.isOptimal);
+
+    const pill = $('verdictPill');
+    if (isSolution) {
+      pill.className = 'verdict-pill verdict-info';
+      pill.textContent = 'GTO Breakdown · Unscored';
+      $('evLossTag').textContent = `Optimal EV: ${optPt.ev >= 0 ? '+' : ''}${optPt.ev.toFixed(2)} bb`;
+      $('evChartLegend').textContent = `★ Optimal: ${optPt.label} (${optPt.ev >= 0 ? '+' : ''}${optPt.ev.toFixed(2)}bb)`;
+    } else {
+      if (isGood) {
+        pill.className = 'verdict-pill verdict-good';
+        pill.textContent = evLoss <= 0.02 ? '✓ GTO Optimal' : '✓ Good GTO Play';
+      } else if (isClose) {
+        pill.className = 'verdict-pill verdict-warn';
+        pill.textContent = '≈ Close / Sizing Leak';
+      } else {
+        pill.className = 'verdict-pill verdict-bad';
+        pill.textContent = '✕ Suboptimal Play';
+      }
+      $('evLossTag').textContent = `EV Loss: ${evLoss === 0 ? '0.00' : '-' + evLoss.toFixed(2)} bb`;
+      const callLbl = s.isBbCheckSpot || (s.category === 'postflop' && !s.facingBet) ? 'Check' : (s.category === 'open' || s.isIsoSpot ? 'Limp' : 'Call');
+      const userLbl = userAction === 'fold' ? 'Fold' : (userAction === 'call' ? callLbl : (s.sizeUnit === 'pct' ? userSizeVal + '%' : userSizeVal.toFixed(1) + 'bb'));
+      $('evChartLegend').textContent = `★ ${optPt.label} · ● You: ${userLbl}`;
+    }
+
+    const barSegs = [], lblSegs = [];
+    if (s.labels.big && mix.big > 0) {
+      barSegs.push(`<div class="bar-seg c-big" style="width:${mix.big}%"></div>`);
+      lblSegs.push(`<span style="color:var(--destructive,#ef4444);font-weight:700">${s.labels.big}: ${mix.big}%</span>`);
+    }
+    if (s.labels.small && mix.small > 0) {
+      barSegs.push(`<div class="bar-seg c-small" style="width:${mix.small}%"></div>`);
+      lblSegs.push(`<span style="color:var(--warning,#d97706);font-weight:700">${s.labels.small}: ${mix.small}%</span>`);
+    }
+    if (s.labels.call && mix.call > 0) {
+      barSegs.push(`<div class="bar-seg c-call" style="width:${mix.call}%"></div>`);
+      lblSegs.push(`<span style="color:var(--success,#16a34a);font-weight:700">${s.labels.call}: ${mix.call}%</span>`);
+    }
+    if (s.labels.fold && mix.fold > 0) {
+      barSegs.push(`<div class="bar-seg c-fold" style="width:${mix.fold}%"></div>`);
+      lblSegs.push(`<span style="color:var(--muted-foreground,#71717a)">${s.labels.fold}: ${mix.fold}%</span>`);
+    }
+    $('fbFreqBar').innerHTML = barSegs.join('');
+    $('fbFreqLabels').innerHTML = lblSegs.join('');
+
+    renderEvSvg(curve, userAction, userSizeVal, userEv, !isSolution);
+
+    const optSizeNote = optPt.action === 'bet'
+      ? (s.sizeUnit === 'pct'
+          ? `Bet ${optPt.label} (${+(s.pot * optPt.sizeVal / 100).toFixed(1)} bb)`
+          : `${s.category === 'open' ? 'Open' : (s.facingBet ? 'Check-Raise' : (s.isIsoSpot || s.isBbCheckSpot ? 'Iso-Raise' : '3-Bet'))} to ${optPt.label}`)
+      : optPt.label;
+
+    const handRole = describeHandRole(s, state.heroLabel, state.heroEval);
+    const sizingText = sizingDeltaNote ? `${sizingDeltaNote} ${s.note}` : s.note;
+
+    $('coachList').innerHTML = `
+      <li class="coach-item"><span class="coach-k">Best Play</span><strong>${optSizeNote}</strong> (${optPt.ev >= 0 ? '+' : ''}${optPt.ev.toFixed(2)} bb EV) with ${state.heroLabel}.</li>
+      <li class="coach-item"><span class="coach-k">Hand Role</span>${handRole}</li>
+      <li class="coach-item"><span class="coach-k">Pot Value</span>${sizingText}</li>
+    `;
+
+    if (s.facingBet > 0 || (s.category === 'vsopen' && s.toCall > 0)) {
+      const bet = s.facingBet || s.openSize;
+      const potBefore = s.facingBet ? s.pot : 1.5;
+      const finalPot = (s.facingBet ? s.pot + s.facingBet : s.pot) + s.toCall;
+      const reqEq = Math.round((s.toCall / finalPot) * 100);
+      const mdf = Math.round((potBefore / (potBefore + bet)) * 100);
+      $('coachMath').textContent = `GTO Odds · Pot Odds: ${reqEq}% req. equity · MDF: defend ${mdf}% · Optimal Raise: ${s.optimalSize}bb`;
+    } else if (s.sizeUnit === 'pct') {
+      const optExact = s.pot * state.heroEval.optSize / 100;
+      const alpha = Math.round((optExact / (s.pot + optExact)) * 100);
+      const vb = ((s.pot + optExact) / optExact).toFixed(1);
+      $('coachMath').textContent = `GTO Sizing (${state.heroEval.optSize}% = ${+optExact.toFixed(1)}bb) · Bluffs need ${alpha}% folds · Value:Bluff ${vb}:1`;
+    } else {
+      const risk = s.isSbComplete ? s.optimalSize - 0.5 : (s.isBbCheckSpot ? s.optimalSize - 1.0 : s.optimalSize);
+      const alpha = Math.round((risk / (s.pot + risk)) * 100);
+      $('coachMath').textContent = `GTO Raise (${s.optimalSize}bb) · Breakeven steal: ${alpha}% folds · Risk ${risk.toFixed(1)}bb to win ${s.pot}bb`;
+    }
+  }
+
+  function showSolution() {
+    if (state.answered) return;
+    const s = state.spot;
+    const curve = computeSizingCurve(s, state.heroEval);
+    const optPt = curve.points.find(p => p.isOptimal);
+
+    state.selectedAction = optPt.action;
+    if (optPt.action === 'bet') state.sliderVal = optPt.sizeVal;
+    state.answered = true;
+    state.revealedOnly = true;
+    state.peeked = true;
+    renderAll();
+
+    populateBreakdownPanel({
+      curve, userAction: optPt.action, userSizeVal: optPt.sizeVal, userEv: optPt.ev,
+      evLoss: 0, isSolution: true, isGood: true, isClose: false, sizingDeltaNote: ''
+    });
+  }
+
+  function submitAnswer() {
+    if (state.answered) { newHand(); return; }
+    const s = state.spot;
+    const mix = state.heroEval.mix;
+    const curve = computeSizingCurve(s, state.heroEval);
+    const userEv = interpolateUserEv(curve, state.selectedAction, state.sliderVal);
+    let evLoss = Math.max(0, +(curve.maxEv - userEv).toFixed(2));
+
+    let chosenFreq = 0;
+    if (state.selectedAction === 'fold') chosenFreq = mix.fold || 0;
+    else if (state.selectedAction === 'call') chosenFreq = mix.call || 0;
+    else {
+      if (s.category === 'postflop' && s.facingBet === 0) {
+        chosenFreq = state.sliderVal <= 48 ? (mix.small || 0) : (mix.big || 0);
+        if (chosenFreq === 0 && (mix.small + mix.big) > 0) chosenFreq = Math.min(25, mix.small + mix.big);
+      } else {
+        chosenFreq = mix.big || 0;
+      }
+    }
+
+    let sizingDeltaNote = '';
+    if (state.selectedAction === 'call' && s.category === 'open' && !s.isSbComplete) {
+      sizingDeltaNote = 'Open-limping (calling 1bb) gives up fold equity and invites cheap multiway pots — raise or fold instead.';
+    } else if (state.selectedAction === 'bet' && (mix.big + mix.small) >= 25) {
+      const optSz = state.heroEval.optSize;
+      const diff = state.sliderVal - optSz;
+      const tol = s.sizeUnit === 'pct' ? 12 : (s.sizeUnit === 'xr_bb' ? 1.5 : 0.6);
+      if (Math.abs(diff) <= tol && chosenFreq >= 25) {
+        evLoss = Math.min(evLoss, 0.03);
+        sizingDeltaNote = `Spot-on sizing (${s.sizeUnit === 'pct' ? state.sliderVal + '%' : state.sliderVal.toFixed(1) + 'bb'} vs GTO ${s.sizeUnit === 'pct' ? optSz + '%' : optSz + 'bb'}).`;
+      } else if (diff > tol) {
+        sizingDeltaNote = `Oversized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ' + optSz + 'bb'}) — folds out worse hands and risks more against raises.`;
+      } else if (diff < -tol) {
+        sizingDeltaNote = `Undersized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ' + optSz + 'bb'}) — leaves pot value on the table and gives cheap odds.`;
+      }
+    }
+
+    const isGood = evLoss <= 0.10 || (chosenFreq >= 35 && evLoss <= 0.18);
+    const isClose = !isGood && (evLoss <= 0.30 || chosenFreq >= 15);
+
+    state.stats.hands++;
+    state.stats.totalEvLoss += evLoss;
+    if (isGood) { state.stats.good++; state.stats.streak++; }
+    else { state.stats.streak = 0; }
+    saveState();
+
+    state.answered = true;
+    state.revealedOnly = false;
+    renderAll();
+
+    populateBreakdownPanel({
+      curve, userAction: state.selectedAction, userSizeVal: state.sliderVal,
+      userEv, evLoss, isSolution: false, isGood, isClose, sizingDeltaNote
+    });
+  }
+
+  // =========================================================
+  // 8. EVENT BINDINGS
+  // =========================================================
+  $('tableTabs').querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('tableTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.tableSize = btn.dataset.table;
+      state.pinnedSpotId = null;
+      saveState();
+      populateSpotSelect();
+      newHand();
+    });
+  });
+
+  $('modeTabs').querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('modeTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      state.pinnedSpotId = null;
+      newHand();
+    });
+  });
+
+  $('spotSelect').addEventListener('change', e => {
+    const chosen = spotsForTable().find(s => s.id === e.target.value);
+    if (!chosen) return;
+    state.pinnedSpotId = chosen.id;
+    applySpotAndHand(chosen, null);
+  });
+
+  $('pinSpotBtn').addEventListener('click', () => {
+    state.pinnedSpotId = state.pinnedSpotId === state.spot.id ? null : state.spot.id;
+    renderAll();
+  });
+
+  $('tryHandBtn').addEventListener('click', () => {
+    if (!state.inspectedHand) return;
+    applySpotAndHand(state.spot, state.inspectedHand);
+  });
+
+  $('chartFreqSelect').addEventListener('change', e => {
+    state.chartFreq = e.target.value;
+    state.peeked = false;
+    saveState();
+    renderRangeChart();
+  });
+
+  $('fourColorBtn').addEventListener('click', () => {
+    state.fourColor = !state.fourColor;
+    $('fourColorBtn').classList.toggle('active', state.fourColor);
+    $('feltBox').classList.toggle('four-color', state.fourColor);
+    saveState();
+  });
+
+  $('resetStatsBtn').addEventListener('click', () => {
+    state.stats = { hands: 0, good: 0, totalEvLoss: 0, streak: 0 };
+    saveState();
+    renderStats();
+  });
+
+  $('sizeSlider').addEventListener('input', e => {
+    if (state.answered) return;
+    state.selectedAction = 'bet';
+    state.sliderVal = parseFloat(e.target.value);
+    renderActions();
+    renderSliderAndOdds();
+  });
+
+  $('submitBtn').addEventListener('click', submitAnswer);
+  $('solutionBtn').addEventListener('click', showSolution);
+  $('skipBtn').addEventListener('click', newHand);
+  $('peekBtn').addEventListener('click', () => {
+    state.peeked = true;
+    renderRangeChart();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    if (k === 'enter' || k === ' ') {
+      e.preventDefault();
+      submitAnswer();
+    } else if (!state.answered) {
+      const s = state.spot;
+      if (k === 's') { e.preventDefault(); showSolution(); }
+      else if (k === 'f' && !s.isBbCheckSpot && (s.category !== 'postflop' || s.facingBet > 0)) {
+        state.selectedAction = 'fold'; renderActions(); renderSliderAndOdds();
+      } else if (k === 'c') {
+        state.selectedAction = 'call'; renderActions(); renderSliderAndOdds();
+      } else if (k === 'b' || k === 'r') {
+        state.selectedAction = 'bet'; renderActions(); renderSliderAndOdds();
+      }
+    }
+  });
+
+  // Boot!
+  loadSaved();
+  $('tableTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.table === state.tableSize));
+  $('chartFreqSelect').value = state.chartFreq;
+  $('fourColorBtn').classList.toggle('active', state.fourColor);
+  populateSpotSelect();
+  // Start on 9-Max UTG Open (or BTN vs 1 Limper) to showcase the 9-seat table + Limp/Raise/Fold immediately!
+  const firstSpot = spotsForTable().find(s => s.id === 'btn_vs_1limp') || spotsForTable()[0];
+  applySpotAndHand(firstSpot, null);
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+</body>
+</html>
