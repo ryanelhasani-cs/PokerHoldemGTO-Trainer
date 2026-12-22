@@ -1540,7 +1540,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v1.4 · Hold'em GTO Trainer</div>
+  <div class="version-foot" id="versionFoot">v1.5 · Hold'em GTO Trainer</div>
 </div>
 
 <script>
@@ -3104,29 +3104,89 @@
     if (s.labels.fold && mix.fold > 0) parts.push(`<span style="color:var(--muted-foreground,#71717a)">${s.labels.fold}: ${mix.fold}%</span>`);
     $('inspMix').innerHTML = parts.join(' · ');
 
-    // Postflop Per-Suit Combo Breakdown (shows why A♠2♠ plays totally differently from A♥2♥!)
-    if (s.category === 'postflop' && h.endsWith('s')) {
+    // Postflop Per-Suit / Blocker Combo Breakdown (works for suited, offsuit, AND pocket pairs!)
+    if (s.category === 'postflop') {
       const boardSet = new Set(s.board);
       const r1 = h[0], r2 = h[1];
       const heroSet = new Set(state.heroCards.map(c => c.str));
       const pills = [];
-      for (const suit of SUITS) {
-        const id1 = r1 + suit, id2 = r2 + suit;
-        if (boardSet.has(id1) || boardSet.has(id2)) continue;
-        const res = postflopStrategyForCardPair(s, parseCard(id1), parseCard(id2));
-        const isExactHero = heroSet.has(id1) && heroSet.has(id2);
-        const mx = res.mix;
-        const summary = [];
-        if (mx.big > 0) summary.push(`<span style="color:var(--destructive,#ef4444)">R/B ${mx.big}%</span>`);
-        if (mx.small > 0) summary.push(`<span style="color:var(--warning,#d97706)">Sm ${mx.small}%</span>`);
-        if (mx.call > 0) summary.push(`<span style="color:var(--success,#16a34a)">${s.facingBet ? 'Call' : 'Chk'} ${mx.call}%</span>`);
-        if (mx.fold > 0) summary.push(`<span>Fold ${mx.fold}%</span>`);
-        const suitCls = `suit-${suit}`;
-        pills.push(`<div class="suit-combo-pill ${isExactHero ? 'is-hero-combo' : ''}${state.fourColor ? ' four-color' : ''}">
-          <span class="suit-combo-cards ${suitCls}">${r1}${SUIT_SYM[suit]}${r2}${SUIT_SYM[suit]}${isExactHero ? ' ★' : ''}</span>
-          <span class="suit-combo-act">${summary.join(' · ')}</span>
-        </div>`);
+
+      const formatMixShort = mx => {
+        const out = [];
+        if (mx.big > 0) out.push(`<span style="color:var(--destructive,#ef4444)">R/B ${mx.big}%</span>`);
+        if (mx.small > 0) out.push(`<span style="color:var(--warning,#d97706)">Sm ${mx.small}%</span>`);
+        if (mx.call > 0) out.push(`<span style="color:var(--success,#16a34a)">${s.facingBet ? 'Call' : 'Chk'} ${mx.call}%</span>`);
+        if (mx.fold > 0) out.push(`<span>Fold ${mx.fold}%</span>`);
+        return out.join(' · ');
+      };
+
+      if (h.endsWith('s')) {
+        for (const suit of SUITS) {
+          const id1 = r1 + suit, id2 = r2 + suit;
+          if (boardSet.has(id1) || boardSet.has(id2)) continue;
+          const res = postflopStrategyForCardPair(s, parseCard(id1), parseCard(id2));
+          const isExactHero = heroSet.has(id1) && heroSet.has(id2);
+          pills.push(`<div class="suit-combo-pill ${isExactHero ? 'is-hero-combo' : ''}${state.fourColor ? ' four-color' : ''}">
+            <span class="suit-combo-cards suit-${suit}">${r1}${SUIT_SYM[suit]}${r2}${SUIT_SYM[suit]}${isExactHero ? ' ★' : ''}</span>
+            <span class="suit-combo-act">${formatMixShort(res.mix)}</span>
+          </div>`);
+        }
+      } else {
+        // Offsuit or Pocket Pair: enumerate live combos and group by (draw + strategy) so suit blockers shine!
+        const liveCombos = [];
+        if (r1 === r2) {
+          for (let i = 0; i < 4; i++)
+            for (let j = i + 1; j < 4; j++) {
+              const id1 = r1 + SUITS[i], id2 = r2 + SUITS[j];
+              if (!boardSet.has(id1) && !boardSet.has(id2)) liveCombos.push([id1, id2]);
+            }
+        } else {
+          for (let i = 0; i < 4; i++)
+            for (let j = 0; j < 4; j++) {
+              if (i === j) continue;
+              const id1 = r1 + SUITS[i], id2 = r2 + SUITS[j];
+              if (!boardSet.has(id1) && !boardSet.has(id2)) liveCombos.push([id1, id2]);
+            }
+        }
+        // Detect board dominant suit for clean grouping labels
+        const bSuits = {};
+        for (const bc of s.boardCards) bSuits[bc.s] = (bSuits[bc.s] || 0) + 1;
+        const domSuit = Object.keys(bSuits).sort((a, b) => bSuits[b] - bSuits[a])[0];
+        const groups = new Map();
+        for (const [id1, id2] of liveCombos) {
+          const c1 = parseCard(id1), c2 = parseCard(id2);
+          const res = postflopStrategyForCardPair(s, c1, c2);
+          const hasDom1 = c1.s === domSuit, hasDom2 = c2.s === domSuit;
+          let tag, suitCls = 'suit-s';
+          if (r1 === r2) {
+            tag = (hasDom1 || hasDom2) ? `${r1}${SUIT_SYM[domSuit]}${r2}x` : `${r1}${r2} (no ${SUIT_SYM[domSuit]})`;
+            if (hasDom1 || hasDom2) suitCls = `suit-${domSuit}`;
+          } else if (hasDom1) {
+            tag = `${r1}${SUIT_SYM[domSuit]}${r2}x`; suitCls = `suit-${domSuit}`;
+          } else if (hasDom2) {
+            tag = `${r1}x${r2}${SUIT_SYM[domSuit]}`; suitCls = `suit-${domSuit}`;
+          } else {
+            tag = `${r1}${r2}o (no ${SUIT_SYM[domSuit]})`;
+          }
+          const key = `${tag}|${res.mix.big}|${res.mix.small}|${res.mix.call}|${res.mix.fold}`;
+          const isExactHero = heroSet.has(id1) && heroSet.has(id2);
+          if (!groups.has(key)) groups.set(key, { tag, suitCls, mix: res.mix, count: 0, hasHero: false });
+          const g = groups.get(key);
+          g.count++;
+          if (isExactHero) g.hasHero = true;
+        }
+        // Only show breakdown when suit actually creates distinct combo groups (>1 group with different strategies)
+        const distinctMixes = new Set(Array.from(groups.values()).map(g => `${g.mix.big}-${g.mix.small}-${g.mix.call}`));
+        if (groups.size > 1 && distinctMixes.size > 1) {
+          for (const g of groups.values()) {
+            pills.push(`<div class="suit-combo-pill ${g.hasHero ? 'is-hero-combo' : ''}${state.fourColor ? ' four-color' : ''}">
+              <span class="suit-combo-cards ${g.suitCls}">${g.tag} (${g.count}c)${g.hasHero ? ' ★' : ''}</span>
+              <span class="suit-combo-act">${formatMixShort(g.mix)}</span>
+            </div>`);
+          }
+        }
       }
+
       if (pills.length) {
         suitBox.innerHTML = pills.join('');
         suitBox.classList.remove('hidden');
