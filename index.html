@@ -209,6 +209,7 @@
     gap: 12px;
     align-items: start;
   }
+  .workspace > *, .play-grid > * { min-width: 0; }
   @media (max-width: 650px) {
     .workspace { grid-template-columns: 1fr; }
   }
@@ -221,6 +222,7 @@
     display: flex;
     flex-direction: column;
     gap: 11px;
+    min-width: 0;
   }
 
   /* Spot header */
@@ -964,6 +966,232 @@
   .c-call { background: var(--success, #22c55e); }
   .c-fold { background: var(--muted, #a1a1aa); }
 
+  /* Accessibility size scaler (A / A+ / A++) */
+  html[data-scale="large"] .app { font-size: 15.5px; }
+  html[data-scale="large"] .seg-btn,
+  html[data-scale="large"] .select-wrap,
+  html[data-scale="large"] .icon-toggle { font-size: 13.5px; padding: 6px 9px; }
+  html[data-scale="large"] .spot-select { font-size: 16px; }
+  html[data-scale="large"] .spot-sub,
+  html[data-scale="large"] .pot-detail,
+  html[data-scale="large"] .slider-lbl,
+  html[data-scale="large"] .odds-k,
+  html[data-scale="large"] .coach-math { font-size: 13.5px; }
+  html[data-scale="large"] .pot-main,
+  html[data-scale="large"] .slider-readout,
+  html[data-scale="large"] .act-btn,
+  html[data-scale="large"] .btn-primary,
+  html[data-scale="large"] .btn-solution,
+  html[data-scale="large"] .btn-secondary,
+  html[data-scale="large"] .coach-item { font-size: 15px; }
+  html[data-scale="large"] .act-btn { min-height: 54px; padding: 10px 6px; }
+  html[data-scale="large"] .act-btn .act-sub,
+  html[data-scale="large"] .preset-btn,
+  html[data-scale="large"] .odds-v { font-size: 13px; }
+  html[data-scale="large"] .pcard { width: 54px; height: 74px; padding: 5px 6px; }
+  html[data-scale="large"] .pcard.sm { width: 46px; height: 64px; padding: 4px 5px; }
+  html[data-scale="large"] .pcard-rank { font-size: 20px; }
+  html[data-scale="large"] .pcard.sm .pcard-rank { font-size: 17px; }
+  html[data-scale="large"] .pcard-suit { font-size: 24px; }
+  html[data-scale="large"] .pcard.sm .pcard-suit { font-size: 20px; }
+  html[data-scale="large"] .workspace { grid-template-columns: 1fr; }
+  html[data-scale="large"] .matrix-wrap { overflow-x: auto; }
+  html[data-scale="large"] .matrix { min-width: 440px; gap: 3px; }
+  html[data-scale="large"] .cell-lbl { font-size: 12px; }
+  html[data-scale="large"] .pos-chip { font-size: 11px; padding: 5px 2px; }
+  html[data-scale="large"] .pos-act { font-size: 9.5px; }
+  html[data-scale="large"] .inspector,
+  html[data-scale="large"] .insp-mix { font-size: 14px; }
+
+  html[data-scale="xl"] .app { font-size: 18px; }
+  html[data-scale="xl"] .seg-btn,
+  html[data-scale="xl"] .select-wrap,
+  html[data-scale="xl"] .icon-toggle { font-size: 15.5px; padding: 7px 11px; }
+  html[data-scale="xl"] .spot-select { font-size: 19px; }
+  html[data-scale="xl"] .spot-sub,
+  html[data-scale="xl"] .pot-detail,
+  html[data-scale="xl"] .slider-lbl,
+  html[data-scale="xl"] .odds-k,
+  html[data-scale="xl"] .coach-math,
+  html[data-scale="xl"] .cards-group-lbl { font-size: 15px; }
+  html[data-scale="xl"] .pot-main,
+  html[data-scale="xl"] .slider-readout,
+  html[data-scale="xl"] .act-btn,
+  html[data-scale="xl"] .btn-primary,
+  html[data-scale="xl"] .btn-solution,
+  html[data-scale="xl"] .btn-secondary,
+  html[data-scale="xl"] .coach-item { font-size: 17.5px; }
+  html[data-scale="xl"] .act-btn { min-height: 62px; padding: 12px 8px; }
+  html[data-scale="xl"] .act-btn .act-sub,
+  html[data-scale="xl"] .preset-btn,
+  html[data-scale="xl"] .odds-v,
+  html[data-scale="xl"] .stats-pill { font-size: 14.5px; }
+  html[data-scale="xl"] .pcard { width: 64px; height: 88px; padding: 6px 8px; border-width: 1.5px; }
+  html[data-scale="xl"] .pcard.sm { width: 54px; height: 74px; padding: 5px 6px; }
+  html[data-scale="xl"] .pcard-rank { font-size: 24px; }
+  html[data-scale="xl"] .pcard.sm .pcard-rank { font-size: 20px; }
+  html[data-scale="xl"] .pcard-suit { font-size: 28px; }
+  html[data-scale="xl"] .pcard.sm .pcard-suit { font-size: 24px; }
+  html[data-scale="xl"] .workspace { grid-template-columns: 1fr; }
+  html[data-scale="xl"] .matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  html[data-scale="xl"] .matrix { min-width: 520px; gap: 3px; }
+  html[data-scale="xl"] .cell-lbl { font-size: 13.5px; }
+  html[data-scale="xl"] .pos-strip.nine-max { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  html[data-scale="xl"] .pos-chip { font-size: 12px; padding: 5px 2px; }
+  html[data-scale="xl"] .pos-act { font-size: 10.5px; }
+  html[data-scale="xl"] .cta-row { flex-wrap: wrap; }
+  html[data-scale="xl"] .actions-grid { gap: 5px; }
+  html[data-scale="xl"] .act-btn { font-size: 15.5px; padding: 10px 4px; }
+  @media (max-width: 480px) {
+    html[data-scale="xl"] .odds-strip { grid-template-columns: repeat(2, 1fr); }
+    html[data-scale="xl"] .actions-grid { grid-template-columns: 1fr; }
+    html[data-scale="xl"] .actions-grid.two-col { grid-template-columns: 1fr 1fr; }
+  }
+  html[data-scale="xl"] .inspector,
+  html[data-scale="xl"] .insp-mix,
+  html[data-scale="xl"] .legend { font-size: 15px; }
+
+  /* Play a Hand full-street simulator styles */
+  .hidden { display: none !important; }
+  .play-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
+    gap: 12px;
+    align-items: start;
+  }
+  @media (max-width: 650px) {
+    .play-grid { grid-template-columns: 1fr; }
+  }
+  html[data-scale="large"] .play-grid,
+  html[data-scale="xl"] .play-grid { grid-template-columns: 1fr; }
+
+  .play-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .street-pills {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .street-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--secondary, #e4e4e7);
+    color: var(--muted-foreground, #71717a);
+  }
+  .street-pill.active {
+    background: var(--primary, #2563eb);
+    color: var(--primary-foreground, #ffffff);
+  }
+  .street-pill.done {
+    background: rgba(34,197,94,0.16);
+    color: var(--success, #16a34a);
+  }
+  .stack-badge {
+    font-family: var(--font-mono, monospace);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--foreground, #18181b);
+    background: var(--secondary, #e4e4e7);
+    border: 1px solid var(--border, #d4d4d8);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .villains-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border, #d4d4d8);
+  }
+  .villain-card-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card, #ffffff);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .villain-card-box.winner {
+    border-color: var(--success, #22c55e);
+    box-shadow: 0 0 0 1px var(--success, #22c55e);
+  }
+  .mini-back {
+    width: 24px;
+    height: 34px;
+    border-radius: 4px;
+    background: var(--primary, #2563eb);
+    opacity: 0.35;
+    border: 1px solid var(--border, #d4d4d8);
+  }
+  .pcard.xs {
+    width: 28px;
+    height: 38px;
+    padding: 2px 3px;
+    border-radius: 4px;
+  }
+  .pcard.xs .pcard-rank { font-size: 10.5px; }
+  .pcard.xs .pcard-suit { font-size: 12px; }
+
+  .play-log {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .log-entry {
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: var(--secondary, #e4e4e7);
+    font-size: 11.5px;
+    line-height: 1.4;
+    border-left: 3px solid var(--border, #a1a1aa);
+  }
+  .log-entry.street { border-left-color: var(--primary, #2563eb); font-weight: 650; }
+  .log-entry.good { border-left-color: var(--success, #22c55e); }
+  .log-entry.warn { border-left-color: var(--warning, #f59e0b); }
+  .log-entry.bad { border-left-color: var(--destructive, #ef4444); }
+  .log-entry.info { border-left-color: var(--info, #3b82f6); }
+  .coach-live-box {
+    background: var(--accent-surface, rgba(59,130,246,0.12));
+    border: 1px solid var(--info, #3b82f6);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .coach-live-head {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    color: var(--info, #3b82f6);
+    font-size: 11.5px;
+  }
+  .eq-bar {
+    height: 8px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--secondary, #e4e4e7);
+    overflow: hidden;
+  }
+  .eq-bar-fill {
+    height: 100%;
+    background: var(--success, #22c55e);
+    transition: width 0.2s;
+  }
+
   .kbd-hint {
     font-size: 10.5px;
     color: var(--muted-foreground, #71717a);
@@ -979,27 +1207,19 @@
   <!-- Top Controls -->
   <div class="topbar">
     <div class="control-group">
+      <div class="segmented" id="appViewTabs" role="tablist" aria-label="App mode">
+        <button class="seg-btn active" data-view="drills">Drills</button>
+        <button class="seg-btn" data-view="play">Play Hand</button>
+      </div>
       <div class="segmented" id="tableTabs" role="tablist" aria-label="Table size">
         <button class="seg-btn active" data-table="9max">9-Max</button>
         <button class="seg-btn" data-table="6max">6-Max</button>
       </div>
-      <div class="segmented" id="modeTabs" role="tablist" aria-label="Spot category">
-        <button class="seg-btn active" data-mode="all">All</button>
-        <button class="seg-btn" data-mode="open">Open</button>
-        <button class="seg-btn" data-mode="vsopen">vs Raise</button>
-        <button class="seg-btn" data-mode="limp">Limpers</button>
-        <button class="seg-btn" data-mode="postflop">Flop</button>
+      <div class="segmented" id="scaleTabs" role="tablist" aria-label="Text and card size">
+        <button class="seg-btn active" data-scale="normal" title="Standard size">A</button>
+        <button class="seg-btn" data-scale="large" title="Large text & cards">A+</button>
+        <button class="seg-btn" data-scale="xl" title="Extra large accessibility size">A++</button>
       </div>
-      <label class="select-wrap" title="Control how often the 13x13 GTO range chart is shown">
-        <span>Chart</span>
-        <select id="chartFreqSelect">
-          <option value="always" selected>Always</option>
-          <option value="after">After Answer</option>
-          <option value="every3">Every 3rd</option>
-          <option value="every5">Every 5th</option>
-          <option value="never">Never</option>
-        </select>
-      </label>
       <button class="icon-toggle active" id="fourColorBtn" title="Toggle 4-color deck">4-Color</button>
     </div>
 
@@ -1012,8 +1232,32 @@
     </div>
   </div>
 
-  <!-- Main Workspace -->
-  <div class="workspace">
+  <!-- DRILLS VIEW -->
+  <div id="drillsView" style="display:flex;flex-direction:column;gap:10px;">
+    <div class="topbar">
+      <div class="control-group">
+        <div class="segmented" id="modeTabs" role="tablist" aria-label="Spot category">
+          <button class="seg-btn active" data-mode="all">All</button>
+          <button class="seg-btn" data-mode="open">Open</button>
+          <button class="seg-btn" data-mode="vsopen">vs Raise</button>
+          <button class="seg-btn" data-mode="limp">Limpers</button>
+          <button class="seg-btn" data-mode="postflop">Flop</button>
+        </div>
+        <label class="select-wrap" title="Control how often the 13x13 GTO range chart is shown">
+          <span>Chart</span>
+          <select id="chartFreqSelect">
+            <option value="always" selected>Always</option>
+            <option value="after">After Answer</option>
+            <option value="every3">Every 3rd</option>
+            <option value="every5">Every 5th</option>
+            <option value="never">Never</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
     <!-- Left: Spot + Action + Slider -->
     <div class="panel">
       <div class="spot-head">
@@ -1123,9 +1367,109 @@
         </div>
         <svg class="ev-svg" id="evSvg" viewBox="0 0 360 118" preserveAspectRatio="none"></svg>
       </div>
-      <div class="coach-text">
-        <ul class="coach-list" id="coachList"></ul>
-        <div class="coach-math" id="coachMath"></div>
+        <div class="coach-text">
+          <ul class="coach-list" id="coachList"></ul>
+          <div class="coach-math" id="coachMath"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAY A HAND FULL-STREET SIMULATOR VIEW -->
+  <div id="playView" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+    <div class="topbar">
+      <div class="control-group">
+        <div class="segmented" id="tableStyleTabs" role="tablist" aria-label="Opponent style">
+          <button class="seg-btn active" data-style="home">Home Game (Loose)</button>
+          <button class="seg-btn" data-style="gto">Tough (Balanced)</button>
+        </div>
+        <button class="icon-toggle active" id="autoCoachBtn" title="Show live equity & coach tips automatically">Live Coach</button>
+      </div>
+      <div class="control-group">
+        <span class="stack-badge" id="playStackBadge">Stack: 100.0 bb</span>
+        <button class="btn-secondary" id="rebuyBtn" style="padding:4px 8px;font-size:11.5px;">Rebuy 100bb</button>
+      </div>
+    </div>
+
+    <div class="play-grid">
+      <!-- Play Table Panel -->
+      <div class="panel">
+        <div class="play-header">
+          <div class="street-pills" id="playStreets">
+            <span class="street-pill active" data-st="0">Pre</span>
+            <span class="street-pill" data-st="1">Flop</span>
+            <span class="street-pill" data-st="2">Turn</span>
+            <span class="street-pill" data-st="3">River</span>
+          </div>
+          <span class="badge badge-accent" id="playHeroPosBadge">BTN · Hand #1</span>
+        </div>
+
+        <div class="pos-strip nine-max" id="playPosStrip"></div>
+
+        <div class="felt four-color" id="playFeltBox">
+          <div class="felt-row">
+            <div>
+              <div class="cards-group-lbl">Your Hand</div>
+              <div class="cards-row" id="playHeroCards"></div>
+            </div>
+            <div>
+              <div class="cards-group-lbl" id="playBoardLbl">Board</div>
+              <div class="cards-row" id="playBoardCards"></div>
+            </div>
+          </div>
+
+          <div class="felt-row" style="padding-top:6px; border-top:1px solid var(--border, #d4d4d8);">
+            <div class="pot-box">
+              <span class="pot-main" id="playPotMain">Pot: 1.5 bb</span>
+              <span class="pot-detail" id="playPotDetail">Waiting to act...</span>
+            </div>
+            <div class="hand-tag">
+              <span id="playHandRank">Preflop</span>
+              <span class="hand-code" id="playHandCode">AKs</span>
+            </div>
+          </div>
+
+          <div class="villains-row hidden" id="playVillainsRow"></div>
+        </div>
+
+        <!-- Play Action Buttons -->
+        <div class="actions-grid" id="playActionGrid"></div>
+
+        <!-- Play Sizing Slider -->
+        <div class="slider-box" id="playSliderBox">
+          <div class="slider-head">
+            <span class="slider-lbl" id="playSliderLbl">Bet / Raise Size</span>
+            <span class="slider-readout" id="playSliderReadout">3.0 bb</span>
+          </div>
+          <input type="range" class="size-slider" id="playSizeSlider" min="2" max="100" step="0.5" value="3" />
+          <div class="presets-row" id="playPresetsRow"></div>
+          <div class="odds-strip" id="playOddsStrip"></div>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn-primary" id="playActBtn">Confirm Play</button>
+          <button class="btn-solution" id="playCoachBtn" title="Ask Coach for live equity & recommended play">Ask Coach</button>
+          <button class="btn-secondary" id="playNewBtn">New Hand</button>
+        </div>
+      </div>
+
+      <!-- Coach & Action Log Panel -->
+      <div class="panel">
+        <div class="chart-head">
+          <span class="chart-title">Live Table Coach &amp; Hand Log</span>
+          <span class="badge" id="playEqBadge">Equity: —</span>
+        </div>
+
+        <div class="coach-live-box hidden" id="playCoachBox">
+          <div class="coach-live-head">
+            <span id="playCoachTitle">Recommended Play</span>
+            <span id="playCoachEq">Win/Tie: —</span>
+          </div>
+          <div class="eq-bar"><div class="eq-bar-fill" id="playEqFill" style="width:50%"></div></div>
+          <div id="playCoachAdvice"></div>
+        </div>
+
+        <div class="play-log" id="playLog"></div>
       </div>
     </div>
   </div>
@@ -2108,8 +2452,10 @@
   // =========================================================
   // 4. STATE, PERSISTENCE & SMART DEALER
   // =========================================================
-  const STORAGE_KEY = 'holdem_gto_trainer_v2';
+  const STORAGE_KEY = 'holdem_gto_trainer_v3';
   const state = {
+    appView: 'drills', // 'drills' | 'play'
+    textScale: 'normal', // 'normal' | 'large' | 'xl'
     tableSize: '9max',
     mode: 'all',
     chartFreq: 'always',
@@ -2129,6 +2475,26 @@
     inspectedHand: null
   };
 
+  function applyScale(scale) {
+    state.textScale = scale;
+    if (scale === 'normal') document.documentElement.removeAttribute('data-scale');
+    else document.documentElement.setAttribute('data-scale', scale);
+    $('scaleTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.scale === scale));
+  }
+
+  function applyAppView(view) {
+    state.appView = view;
+    $('appViewTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    $('drillsView').classList.toggle('hidden', view !== 'drills');
+    $('playView').classList.toggle('hidden', view !== 'play');
+    if (view === 'play' && !sim.initialized) {
+      sim.initialized = true;
+      dealSimHand();
+    } else if (view === 'play') {
+      renderPlayView();
+    }
+  }
+
   function loadSaved() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -2136,8 +2502,12 @@
       const d = JSON.parse(raw);
       if (d.tableSize === '9max' || d.tableSize === '6max') state.tableSize = d.tableSize;
       if (['always','after','every3','every5','never'].includes(d.chartFreq)) state.chartFreq = d.chartFreq;
+      if (['normal','large','xl'].includes(d.textScale)) state.textScale = d.textScale;
       if (typeof d.fourColor === 'boolean') state.fourColor = d.fourColor;
       if (d.stats && typeof d.stats.hands === 'number') state.stats = d.stats;
+      if (typeof d.playStack === 'number' && d.playStack > 0) sim.heroStack = d.playStack;
+      if (d.tableStyle === 'home' || d.tableStyle === 'gto') sim.style = d.tableStyle;
+      if (typeof d.autoCoach === 'boolean') sim.autoCoach = d.autoCoach;
     } catch (_) {}
   }
 
@@ -2145,9 +2515,13 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         tableSize: state.tableSize,
+        textScale: state.textScale,
         chartFreq: state.chartFreq,
         fourColor: state.fourColor,
-        stats: state.stats
+        stats: state.stats,
+        playStack: sim.heroStack,
+        tableStyle: sim.style,
+        autoCoach: sim.autoCoach
       }));
     } catch (_) {}
   }
@@ -2964,8 +3338,808 @@
   }
 
   // =========================================================
-  // 8. EVENT BINDINGS
+  // 8. FULL-HAND SIMULATOR (EXACT 5-OF-7 EVAL + MONTE CARLO EQUITY)
   // =========================================================
+  const FULL_DECK = [];
+  for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) FULL_DECK.push({ r, s: SUITS[s], v: 14 - r, str: RANKS[r] + SUITS[s] });
+
+  function shuffleDeck() {
+    const d = FULL_DECK.slice();
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = d[i]; d[i] = d[j]; d[j] = tmp;
+    }
+    return d;
+  }
+
+  // Exact fast 5-card evaluator returning comparable integer score
+  function score5(a, b, c, d, e) {
+    const vs = [a.v, b.v, c.v, d.v, e.v].sort((x, y) => y - x);
+    const flush = a.s === b.s && b.s === c.s && c.s === d.s && d.s === e.s;
+    let straightHi = 0;
+    if (vs[0] !== vs[1] && vs[1] !== vs[2] && vs[2] !== vs[3] && vs[3] !== vs[4]) {
+      if (vs[0] - vs[4] === 4) straightHi = vs[0];
+      else if (vs[0] === 14 && vs[1] === 5 && vs[2] === 4 && vs[3] === 3 && vs[4] === 2) straightHi = 5;
+    }
+    if (flush && straightHi) return 8 * 1000000 + straightHi;
+
+    // Count multiplicities
+    const cnt = {};
+    for (const v of vs) cnt[v] = (cnt[v] || 0) + 1;
+    const groups = Object.keys(cnt).map(k => ({ v: +k, n: cnt[k] }))
+      .sort((x, y) => (y.n - x.n) || (y.v - x.v));
+
+    const enc = (cat, arr) => cat * 1000000 + (arr[0] || 0) * 38416 + (arr[1] || 0) * 2744 + (arr[2] || 0) * 196 + (arr[3] || 0) * 14 + (arr[4] || 0);
+    if (groups[0].n === 4) return enc(7, [groups[0].v, groups[1].v]);
+    if (groups[0].n === 3 && groups[1].n === 2) return enc(6, [groups[0].v, groups[1].v]);
+    if (flush) return enc(5, vs);
+    if (straightHi) return enc(4, [straightHi]);
+    if (groups[0].n === 3) return enc(3, [groups[0].v, groups[1].v, groups[2].v]);
+    if (groups[0].n === 2 && groups[1].n === 2) return enc(2, [groups[0].v, groups[1].v, groups[2].v]);
+    if (groups[0].n === 2) return enc(1, [groups[0].v, groups[1].v, groups[2].v, groups[3].v]);
+    return enc(0, vs);
+  }
+
+  function evalBestHand(cards) {
+    const n = cards.length;
+    if (n < 5) return { score: 0, cat: 0, label: 'Preflop' };
+    let best = -1;
+    for (let i = 0; i < n - 4; i++)
+      for (let j = i + 1; j < n - 3; j++)
+        for (let k = j + 1; k < n - 2; k++)
+          for (let l = k + 1; l < n - 1; l++)
+            for (let m = l + 1; m < n; m++) {
+              const sc = score5(cards[i], cards[j], cards[k], cards[l], cards[m]);
+              if (sc > best) best = sc;
+            }
+    const cat = Math.floor(best / 1000000);
+    const names = ['High Card','One Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush'];
+    return { score: best, cat, label: names[cat] };
+  }
+
+  function estimateEquity(heroCards, board, numOpp, trials = 280) {
+    const used = new Set([...heroCards, ...board].map(c => c.str));
+    const rem = FULL_DECK.filter(c => !used.has(c.str));
+    const needBoard = 5 - board.length;
+    const oppCount = Math.max(1, numOpp);
+    let wins = 0;
+
+    for (let t = 0; t < trials; t++) {
+      // Partial Fisher-Yates for only the cards needed (super fast!)
+      const needTotal = needBoard + oppCount * 2;
+      for (let i = 0; i < needTotal; i++) {
+        const j = i + Math.floor(Math.random() * (rem.length - i));
+        const tmp = rem[i]; rem[i] = rem[j]; rem[j] = tmp;
+      }
+      const fullBoard = board.length === 5 ? board : [...board, ...rem.slice(0, needBoard)];
+      const heroScore = evalBestHand([...heroCards, ...fullBoard]).score;
+      let bestOpp = -1;
+      let tieCount = 0;
+      for (let o = 0; o < oppCount; o++) {
+        const idx = needBoard + o * 2;
+        const sc = evalBestHand([rem[idx], rem[idx + 1], ...fullBoard]).score;
+        if (sc > bestOpp) bestOpp = sc;
+      }
+      if (heroScore > bestOpp) wins += 1;
+      else if (heroScore === bestOpp) wins += 0.5;
+    }
+    return Math.round((wins / trials) * 100);
+  }
+
+  function cardPairLabel(c1, c2) {
+    const hi = Math.min(c1.r, c2.r), lo = Math.max(c1.r, c2.r);
+    if (hi === lo) return RANKS[hi] + RANKS[lo];
+    return RANKS[hi] + RANKS[lo] + (c1.s === c2.s ? 's' : 'o');
+  }
+
+  function preflopStrengthScore(c1, c2) {
+    // 0..100 Chen-like preflop hand strength for realistic bot AI
+    const hi = Math.min(c1.r, c2.r), lo = Math.max(c1.r, c2.r);
+    const suited = c1.s === c2.s;
+    const gap = lo - hi;
+    if (hi === lo) return Math.min(99, 54 + (12 - hi) * 3.7);
+    let sc = (12 - hi) * 4.4 + (12 - lo) * 2.1 + (suited ? 11 : 0);
+    if (gap === 1) sc += 5;
+    else if (gap === 2) sc += 2;
+    else if (gap >= 4) sc -= 8;
+    if (hi === 0 && suited) sc += 9;
+    return Math.max(5, Math.min(96, sc));
+  }
+
+  const sim = {
+    initialized: false,
+    style: 'home', // 'home' | 'gto'
+    autoCoach: true,
+    heroStack: 100.0,
+    handCount: 0,
+    heroSeatIdx: 0,
+    seats: [], // { pos, isHero, cards, stack, committed, streetBet, folded, allIn, lastAct }
+    deck: [],
+    board: [],
+    street: 0, // 0=pre, 1=flop, 2=turn, 3=river, 4=showdown/done
+    pot: 0,
+    currentBet: 0,
+    selectedAction: 'call',
+    sliderVal: 3.0,
+    heroTurn: false,
+    handOver: false,
+    coachShown: false,
+    lastCoach: null,
+    winnerIdxs: [],
+    log: []
+  };
+
+  function pushLog(text, cls = '') {
+    sim.log.unshift({ text, cls });
+    if (sim.log.length > 30) sim.log.pop();
+  }
+
+  function activePlayers() {
+    return sim.seats.filter(p => !p.folded);
+  }
+
+  function dealSimHand() {
+    if (sim.heroStack < 2) sim.heroStack = 100.0;
+    sim.handCount++;
+    const posList = state.tableSize === '9max' ? POS_9 : POS_6;
+    sim.heroSeatIdx = (sim.handCount === 1) ? posList.indexOf('BTN') : (sim.heroSeatIdx + 1) % posList.length;
+    if (sim.heroSeatIdx < 0) sim.heroSeatIdx = 0;
+
+    sim.deck = shuffleDeck();
+    sim.board = [];
+    sim.street = 0;
+    sim.pot = 0;
+    sim.currentBet = 1.0;
+    sim.handOver = false;
+    sim.heroTurn = false;
+    sim.coachShown = false;
+    sim.lastCoach = null;
+    sim.winnerIdxs = [];
+    sim.log = [];
+
+    sim.seats = posList.map((pos, idx) => {
+      const isHero = idx === sim.heroSeatIdx;
+      const cards = [sim.deck.pop(), sim.deck.pop()].sort((a, b) => a.r - b.r);
+      const stack = isHero ? sim.heroStack : +(85 + Math.random() * 45).toFixed(1);
+      return { idx, pos, isHero, cards, stack, committed: 0, streetBet: 0, folded: false, allIn: false, lastAct: 'Wait' };
+    });
+
+    // Post SB (0.5) & BB (1.0)
+    const sb = sim.seats[posList.length - 2];
+    const bb = sim.seats[posList.length - 1];
+    postChips(sb, 0.5, '0.5');
+    postChips(bb, 1.0, '1.0');
+    pushLog(`Hand #${sim.handCount} · ${state.tableSize === '9max' ? '9-Max' : '6-Max'} · You are in ${sim.seats[sim.heroSeatIdx].pos}`, 'street');
+
+    // Run preflop bots BEFORE Hero
+    runPreflopBeforeHero();
+  }
+
+  function postChips(p, amt, lbl) {
+    const pay = Math.min(p.stack, +amt.toFixed(1));
+    p.stack = +(p.stack - pay).toFixed(1);
+    p.streetBet = +(p.streetBet + pay).toFixed(1);
+    p.committed = +(p.committed + pay).toFixed(1);
+    sim.pot = +(sim.pot + pay).toFixed(1);
+    if (p.stack <= 0.05) { p.stack = 0; p.allIn = true; }
+    if (p.isHero) sim.heroStack = p.stack;
+    if (lbl) p.lastAct = lbl;
+  }
+
+  function runPreflopBeforeHero() {
+    const loose = sim.style === 'home';
+    const n = sim.seats.length;
+    for (let i = 0; i < sim.heroSeatIdx; i++) {
+      const p = sim.seats[i];
+      const str = preflopStrengthScore(p.cards[0], p.cards[1]);
+      const seatsBehind = n - 1 - i;
+      const openThresh = (loose ? 58 : 66) + seatsBehind * 1.4;
+      const limpThresh = loose ? (43 + seatsBehind * 0.9) : 999;
+
+      if (sim.currentBet <= 1.0) {
+        if (str >= openThresh) {
+          const openSz = loose ? 3.0 : 2.5;
+          postChips(p, openSz - p.streetBet, `Open ${openSz}`);
+          sim.currentBet = openSz;
+          pushLog(`${p.pos} raises to ${openSz.toFixed(1)}bb`);
+        } else if (str >= limpThresh && Math.random() < 0.72) {
+          postChips(p, 1.0 - p.streetBet, 'Limp');
+          pushLog(`${p.pos} limps 1.0bb`);
+        } else {
+          p.folded = true; p.lastAct = 'Fold';
+        }
+      } else {
+        // Facing an open raise
+        const toCall = sim.currentBet - p.streetBet;
+        if (str >= (loose ? 86 : 82) && Math.random() < 0.7) {
+          const rSz = +(sim.currentBet * 3).toFixed(1);
+          postChips(p, rSz - p.streetBet, `3-Bet ${rSz}`);
+          sim.currentBet = rSz;
+          pushLog(`${p.pos} 3-bets to ${rSz}bb`);
+        } else if (str >= (loose ? 56 : 68) && toCall <= 4) {
+          postChips(p, toCall, 'Call');
+          pushLog(`${p.pos} calls ${toCall.toFixed(1)}bb`);
+        } else {
+          p.folded = true; p.lastAct = 'Fold';
+        }
+      }
+    }
+
+    // If everyone folded to BB Hero, award blinds cleanly!
+    if (activePlayers().length === 1) {
+      finishFoldWin(activePlayers()[0], 'Everyone folded to you in the Big Blind — you take the pot!');
+      return;
+    }
+
+    prepareHeroTurn();
+  }
+
+  function prepareHeroTurn() {
+    const hero = sim.seats[sim.heroSeatIdx];
+    if (hero.folded || hero.allIn) {
+      advanceStreet();
+      return;
+    }
+    sim.heroTurn = true;
+    const toCall = +(Math.max(0, sim.currentBet - hero.streetBet)).toFixed(1);
+    sim.selectedAction = toCall === 0 ? 'call' : (sim.street === 0 && sim.currentBet <= 1.0 ? 'bet' : 'call');
+    if (sim.street === 0) {
+      sim.sliderVal = sim.currentBet <= 1.0 ? (sim.style === 'home' ? 3.0 : 2.5) : Math.min(hero.stack + hero.streetBet, +(sim.currentBet * 3).toFixed(1));
+    } else {
+      sim.sliderVal = Math.min(hero.stack, Math.max(1.0, +(sim.pot * 0.5).toFixed(1)));
+    }
+    sim.lastCoach = computeSimCoach();
+    sim.coachShown = sim.autoCoach;
+    renderPlayView();
+  }
+
+  function computeSimCoach() {
+    const hero = sim.seats[sim.heroSeatIdx];
+    const oppCnt = Math.max(1, activePlayers().length - 1);
+    const eq = estimateEquity(hero.cards, sim.board, oppCnt, 260);
+    const toCall = +(Math.max(0, sim.currentBet - hero.streetBet)).toFixed(1);
+    const reqEq = toCall > 0 ? Math.round((toCall / (sim.pot + toCall)) * 100) : 0;
+
+    let handDesc = cardPairLabel(hero.cards[0], hero.cards[1]);
+    let flopInfo = null;
+    if (sim.board.length >= 3) {
+      flopInfo = evaluateFlopHand(hero.cards[0], hero.cards[1], sim.board);
+      handDesc = sim.board.length === 5 ? evalBestHand([...hero.cards, ...sim.board]).label : flopInfo.label;
+    }
+
+    let recAction = 'call', recSize = 0, recText = '', reason = '';
+    if (sim.street === 0) {
+      const str = preflopStrengthScore(hero.cards[0], hero.cards[1]);
+      const seatsBehind = sim.seats.length - 1 - sim.heroSeatIdx;
+      const limpers = sim.seats.filter(p => !p.folded && !p.isHero && p.lastAct === 'Limp').length;
+      if (toCall === 0) {
+        if (str >= 64) { recAction = 'bet'; recSize = 3.5; recText = 'Raise 3.5bb'; reason = 'Strong hand in BB vs limp — build the pot in position.'; }
+        else { recAction = 'call'; recText = 'Check (Free)'; reason = 'Already posted 1bb — see a free flop cleanly.'; }
+      } else if (sim.currentBet <= 1.0) {
+        const thresh = 56 + seatsBehind * 1.9;
+        if (limpers >= 1 && str >= 68) {
+          recAction = 'bet'; recSize = +(3.0 + limpers).toFixed(1); recText = `Iso-Raise ${recSize}bb`;
+          reason = `Punish ${limpers} limper${limpers>1?'s':''} with a ${recSize}bb iso-raise (3bb + 1bb/limper).`;
+        } else if (limpers >= 1 && seatsBehind <= 3 && (hero.cards[0].r === hero.cards[1].r || (hero.cards[0].s === hero.cards[1].s && Math.abs(hero.cards[0].r - hero.cards[1].r) <= 2))) {
+          recAction = 'call'; recText = 'Over-Limp 1bb';
+          reason = `Speculative pair/suited connector gets great multiway implied odds for 1bb behind limpers.`;
+        } else if (str >= thresh) {
+          recAction = 'bet'; recSize = sim.style === 'home' ? 3.0 : 2.5; recText = `Open Raise ${recSize}bb`;
+          reason = `Top of your ${hero.pos} opening range (${eq}% equity vs ${oppCnt}). Raise rather than open-limping.`;
+        } else if (hero.pos === 'SB' && str >= 44) {
+          recAction = 'call'; recText = 'Complete 0.5bb';
+          reason = `In SB vs BB you get a cheap 0.5bb price with playable equity (${eq}%).`;
+        } else {
+          recAction = 'fold'; recText = 'Fold';
+          reason = `Too weak from ${hero.pos} with ${seatsBehind} seats behind — save your chips.`;
+        }
+      } else {
+        // Facing raise preflop
+        if (str >= 83) {
+          recAction = 'bet'; recSize = +(sim.currentBet * (hero.pos === 'BB' || hero.pos === 'SB' ? 4 : 3)).toFixed(1);
+          recText = `3-Bet to ${recSize}bb`;
+          reason = `Premium hand (${eq}% equity) — 3-bet for value to narrow the field and build the pot.`;
+        } else if (eq >= reqEq + 6 && str >= (hero.pos === 'BB' ? 48 : 62)) {
+          recAction = 'call'; recText = `Call ${toCall}bb`;
+          reason = `You need ${reqEq}% equity and have ~${eq}% — profitable defend.`;
+        } else {
+          recAction = 'fold'; recText = 'Fold';
+          reason = `Facing ${sim.currentBet}bb requires ${reqEq}% equity; this hand is dominated too often.`;
+        }
+      }
+    } else {
+      // Postflop coaching using real Monte Carlo equity + pot odds!
+      if (toCall === 0) {
+        if (eq >= 64) {
+          const pct = sim.street === 3 ? 0.70 : 0.60;
+          recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * pct).toFixed(1));
+          recText = `Bet ${recSize}bb (~${Math.round(pct*100)}% pot)`;
+          reason = `${handDesc} has ~${eq}% equity vs ${oppCnt} opponent${oppCnt>1?'s':''} — bet for value & equity denial.`;
+        } else if (eq >= 46 && oppCnt === 1 && sim.street <= 2) {
+          recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * 0.33).toFixed(1));
+          recText = `Bet Small ${recSize}bb (33% pot) or Check`;
+          reason = `Solid ~${eq}% equity heads-up — a small 33% bet extracts thin value cleanly.`;
+        } else if (flopInfo && (flopInfo.draw === 'comboDraw' || flopInfo.draw === 'nutFD' || flopInfo.draw === 'oesd') && sim.street <= 2) {
+          recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * 0.60).toFixed(1));
+          recText = `Semi-Bluff ${recSize}bb (60% pot)`;
+          reason = `Strong draw (~${eq}% equity) — betting wins folds now AND has great equity when called.`;
+        } else {
+          recAction = 'call'; recText = 'Check';
+          reason = `${handDesc} (~${eq}% equity) prefers pot control — take a free card / showdown.`;
+        }
+      } else {
+        if (eq >= 74 && toCall < hero.stack * 0.7) {
+          recAction = 'bet'; recSize = Math.min(hero.stack, +(sim.currentBet * 3).toFixed(1));
+          recText = `Raise to ${recSize}bb`;
+          reason = `Crushing equity (~${eq}%) with ${handDesc} — raise now to build the pot for max value!`;
+        } else if (eq >= reqEq + 2) {
+          recAction = 'call'; recText = `Call ${toCall}bb`;
+          reason = `Pot odds need ${reqEq}% equity and your ${handDesc} has ~${eq}% — clear +EV call.`;
+        } else {
+          recAction = 'fold'; recText = 'Fold';
+          reason = `Calling ${toCall}bb needs ${reqEq}% equity, but your ${handDesc} only has ~${eq}% — disciplined fold.`;
+        }
+      }
+    }
+    return { eq, reqEq, handDesc, recAction, recSize, recText, reason };
+  }
+
+  function heroPlayAct() {
+    if (sim.handOver) { dealSimHand(); return; }
+    if (!sim.heroTurn) return;
+
+    const hero = sim.seats[sim.heroSeatIdx];
+    const coach = sim.lastCoach || computeSimCoach();
+    const toCall = +(Math.max(0, sim.currentBet - hero.streetBet)).toFixed(1);
+    const act = sim.selectedAction;
+
+    // Grade Hero's street play cleanly in the log
+    let gradeCls = 'good', gradeTag = '✓ Solid';
+    if (act !== coach.recAction) {
+      if (act === 'fold' && coach.recAction === 'call' && Math.abs(coach.eq - coach.reqEq) <= 6) {
+        gradeCls = 'warn'; gradeTag = '≈ Tight';
+      } else if (act === 'call' && coach.recAction === 'bet' && toCall === 0) {
+        gradeCls = 'warn'; gradeTag = '≈ Passive';
+      } else {
+        gradeCls = 'bad'; gradeTag = '✕ Coach prefers ' + coach.recText;
+      }
+    } else if (act === 'bet' && coach.recSize > 0) {
+      const ratio = sim.sliderVal / coach.recSize;
+      if (ratio < 0.65 || ratio > 1.55) { gradeCls = 'warn'; gradeTag = `≈ Sizing (Coach: ${coach.recSize}bb)`; }
+    }
+
+    if (act === 'fold') {
+      hero.folded = true; hero.lastAct = 'Fold';
+      pushLog(`You folded (${gradeTag}: ${coach.reason})`, gradeCls);
+      sim.handOver = true;
+      sim.heroTurn = false;
+      saveState();
+      renderPlayView();
+      return;
+    } else if (act === 'call') {
+      if (toCall === 0) {
+        hero.lastAct = 'Check';
+        pushLog(`You checked (${gradeTag})`, gradeCls);
+      } else {
+        postChips(hero, toCall, toCall === 1 && sim.street === 0 && sim.currentBet <= 1 ? 'Limp' : 'Call');
+        pushLog(`You called ${toCall}bb (${gradeTag})`, gradeCls);
+      }
+    } else {
+      const targetTotal = sim.street === 0 ? sim.sliderVal : +(hero.streetBet + sim.sliderVal).toFixed(1);
+      const addAmt = Math.max(toCall, +(targetTotal - hero.streetBet).toFixed(1));
+      postChips(hero, addAmt, hero.allIn ? 'All-In' : (sim.currentBet > 0 ? `Raise ${+(hero.streetBet).toFixed(1)}` : `Bet ${+addAmt.toFixed(1)}`));
+      if (hero.streetBet > sim.currentBet) sim.currentBet = hero.streetBet;
+      pushLog(`You ${sim.currentBet > toCall ? 'raised/bet' : 'bet'} to ${hero.streetBet.toFixed(1)}bb (${gradeTag})`, gradeCls);
+    }
+
+    sim.heroTurn = false;
+    runVillainsAfterHero();
+  }
+
+  function runVillainsAfterHero() {
+    const loose = sim.style === 'home';
+    const street = sim.street;
+    const hero = sim.seats[sim.heroSeatIdx];
+
+    // Order of remaining villains who still need to respond to currentBet
+    const order = [];
+    for (let k = 1; k < sim.seats.length; k++) {
+      const p = sim.seats[(sim.heroSeatIdx + k) % sim.seats.length];
+      if (!p.folded && !p.allIn && (p.streetBet < sim.currentBet || (street === 0 && p.lastAct === 'Wait'))) {
+        order.push(p);
+      }
+    }
+
+    for (const p of order) {
+      const toCall = +(Math.max(0, sim.currentBet - p.streetBet)).toFixed(1);
+      if (street === 0) {
+        const str = preflopStrengthScore(p.cards[0], p.cards[1]);
+        if (toCall === 0) {
+          if (str >= 76 && Math.random() < 0.65) {
+            const rSz = 3.5;
+            postChips(p, rSz - p.streetBet, `Raise ${rSz}`);
+            sim.currentBet = rSz;
+            pushLog(`${p.pos} raises to ${rSz}bb`);
+          } else {
+            p.lastAct = 'Check';
+          }
+        } else if (sim.currentBet <= 1.0) {
+          if (str >= (loose ? 62 : 68)) {
+            const rSz = 3.5;
+            postChips(p, rSz - p.streetBet, `Raise ${rSz}`);
+            sim.currentBet = rSz;
+            pushLog(`${p.pos} raises to ${rSz}bb`);
+          } else if (str >= (loose ? 42 : 70)) {
+            postChips(p, toCall, 'Limp');
+            pushLog(`${p.pos} limps`);
+          } else {
+            p.folded = true; p.lastAct = 'Fold';
+          }
+        } else {
+          const callThresh = loose ? (toCall <= 4 ? 50 : 68) : (toCall <= 4 ? 62 : 76);
+          if (str >= callThresh) {
+            postChips(p, toCall, 'Call');
+            pushLog(`${p.pos} calls ${toCall}bb`);
+          } else {
+            p.folded = true; p.lastAct = 'Fold';
+          }
+        }
+      } else {
+        // Postflop bot response using real hand evaluation
+        const evalRes = evaluateFlopHand(p.cards[0], p.cards[1], sim.board);
+        const sVal = evalRes.strength + (Math.random() * 14 - 7);
+        if (toCall === 0) {
+          p.lastAct = 'Check';
+        } else {
+          const potFrac = toCall / Math.max(1, sim.pot - toCall);
+          const needStr = (loose ? 34 : 42) + Math.min(34, potFrac * 26);
+          if (sVal >= needStr) {
+            postChips(p, toCall, 'Call');
+            pushLog(`${p.pos} calls ${toCall}bb`);
+          } else {
+            p.folded = true; p.lastAct = 'Fold';
+            pushLog(`${p.pos} folds`);
+          }
+        }
+      }
+    }
+
+    // Check if everyone folded to Hero!
+    const alive = activePlayers();
+    if (alive.length === 1) {
+      finishFoldWin(alive[0], alive[0].isHero ? 'All opponents folded — you win the pot!' : `${alive[0].pos} wins the pot.`);
+      return;
+    }
+
+    // If a bot raised behind Hero on preflop and Hero owes chips, give Hero another turn!
+    if (!hero.folded && !hero.allIn && hero.streetBet < sim.currentBet) {
+      prepareHeroTurn();
+      return;
+    }
+
+    advanceStreet();
+  }
+
+  function advanceStreet() {
+    // Reset street bets
+    for (const p of sim.seats) {
+      p.streetBet = 0;
+      if (!p.folded && !p.allIn) p.lastAct = 'In';
+    }
+    sim.currentBet = 0;
+
+    if (sim.street >= 3) {
+      resolveShowdown();
+      return;
+    }
+
+    sim.street++;
+    if (sim.street === 1) {
+      sim.board.push(sim.deck.pop(), sim.deck.pop(), sim.deck.pop());
+      pushLog(`— Flop: ${sim.board.map(c => RANKS[c.r] + SUIT_SYM[c.s]).join(' ')} (Pot ${sim.pot.toFixed(1)}bb) —`, 'street');
+    } else if (sim.street === 2) {
+      sim.board.push(sim.deck.pop());
+      const c = sim.board[3];
+      pushLog(`— Turn: ${RANKS[c.r] + SUIT_SYM[c.s]} (Pot ${sim.pot.toFixed(1)}bb) —`, 'street');
+    } else if (sim.street === 3) {
+      sim.board.push(sim.deck.pop());
+      const c = sim.board[4];
+      pushLog(`— River: ${RANKS[c.r] + SUIT_SYM[c.s]} (Pot ${sim.pot.toFixed(1)}bb) —`, 'street');
+    }
+
+    // If Hero is all-in or all villains all-in, run out remaining streets straight to showdown
+    const canAct = activePlayers().filter(p => !p.allIn);
+    if (canAct.length <= 1) {
+      while (sim.board.length < 5) sim.board.push(sim.deck.pop());
+      sim.street = 3;
+      resolveShowdown();
+      return;
+    }
+
+    // Postflop acting order starts from SB (n-2), BB (n-1), UTG (0)...
+    const n = sim.seats.length;
+    const postOrder = [];
+    for (let k = 0; k < n; k++) postOrder.push(sim.seats[(n - 2 + k) % n]);
+
+    const loose = sim.style === 'home';
+    for (const p of postOrder) {
+      if (p.folded || p.allIn) continue;
+      if (p.isHero) {
+        prepareHeroTurn();
+        return;
+      }
+      // Villain acts before Hero on this street
+      const ev = evaluateFlopHand(p.cards[0], p.cards[1], sim.board);
+      const sVal = ev.strength;
+      if (sim.currentBet === 0) {
+        if (sVal >= 66 || (sVal <= 28 && Math.random() < (loose ? 0.14 : 0.22))) {
+          const pct = sVal >= 76 ? 0.66 : 0.40;
+          const bSz = Math.min(p.stack, Math.max(1.0, +(sim.pot * pct).toFixed(1)));
+          postChips(p, bSz, `Bet ${bSz}`);
+          sim.currentBet = p.streetBet;
+          pushLog(`${p.pos} bets ${bSz}bb`);
+        } else {
+          p.lastAct = 'Chk';
+          pushLog(`${p.pos} checks`);
+        }
+      } else {
+        const toCall = +(sim.currentBet - p.streetBet).toFixed(1);
+        if (sVal >= (loose ? 42 : 48)) {
+          postChips(p, toCall, 'Call');
+          pushLog(`${p.pos} calls ${toCall}bb`);
+        } else {
+          p.folded = true; p.lastAct = 'Fold';
+          pushLog(`${p.pos} folds`);
+        }
+      }
+    }
+    prepareHeroTurn();
+  }
+
+  function finishFoldWin(winner, msg) {
+    winner.stack = +(winner.stack + sim.pot).toFixed(1);
+    if (winner.isHero) sim.heroStack = winner.stack;
+    sim.winnerIdxs = [winner.idx];
+    sim.handOver = true;
+    sim.heroTurn = false;
+    pushLog(`${msg} (+${sim.pot.toFixed(1)}bb)`, winner.isHero ? 'good' : 'info');
+    saveState();
+    renderPlayView();
+  }
+
+  function resolveShowdown() {
+    sim.street = 4;
+    sim.handOver = true;
+    sim.heroTurn = false;
+    const alive = activePlayers();
+    let bestScore = -1;
+    for (const p of alive) {
+      p.showdown = evalBestHand([...p.cards, ...sim.board]);
+      if (p.showdown.score > bestScore) bestScore = p.showdown.score;
+    }
+    const winners = alive.filter(p => p.showdown.score === bestScore);
+    const share = +(sim.pot / winners.length).toFixed(1);
+    sim.winnerIdxs = winners.map(w => w.idx);
+    for (const w of winners) {
+      w.stack = +(w.stack + share).toFixed(1);
+      if (w.isHero) sim.heroStack = w.stack;
+    }
+    const heroWon = winners.some(w => w.isHero);
+    const summary = winners.map(w => `${w.isHero ? 'You' : w.pos} (${w.showdown.label})`).join(' & ');
+    pushLog(`Showdown: ${summary} win${winners.length>1?'':'s'} ${sim.pot.toFixed(1)}bb!`, heroWon ? 'good' : 'bad');
+    saveState();
+    renderPlayView();
+  }
+
+  function renderPlayView() {
+    const hero = sim.seats[sim.heroSeatIdx];
+    if (!hero) return;
+
+    $('playStackBadge').textContent = `Stack: ${sim.heroStack.toFixed(1)} bb`;
+    $('playHeroPosBadge').textContent = `${hero.pos} · Hand #${sim.handCount}`;
+    $('playFeltBox').classList.toggle('four-color', state.fourColor);
+
+    // Street pills
+    $('playStreets').querySelectorAll('.street-pill').forEach(el => {
+      const st = +el.dataset.st;
+      el.className = 'street-pill' + (st === sim.street ? ' active' : (st < sim.street ? ' done' : ''));
+    });
+
+    // Position strip
+    const strip = $('playPosStrip');
+    strip.className = 'pos-strip' + (sim.seats.length === 9 ? ' nine-max' : '');
+    strip.innerHTML = sim.seats.map(p => {
+      const isLimper = !p.isHero && p.lastAct === 'Limp';
+      const isAgg = !p.isHero && (p.lastAct.startsWith('Open') || p.lastAct.startsWith('Bet') || p.lastAct.startsWith('Raise') || p.lastAct.startsWith('3-Bet'));
+      const cls = p.isHero ? 'hero' : (p.folded ? 'folded' : (isAgg ? 'villain' : (isLimper ? 'limper' : '')));
+      return `<div class="pos-chip ${cls}">${p.pos}<span class="pos-act">${p.isHero ? 'YOU' : p.lastAct}</span></div>`;
+    }).join('');
+
+    // Hero cards + board
+    $('playHeroCards').innerHTML = hero.cards.map(c => renderCardHTML(c, false)).join('');
+    if (sim.board.length) {
+      $('playBoardLbl').textContent = sim.board.length === 3 ? 'Flop' : (sim.board.length === 4 ? 'Turn' : 'River');
+      $('playBoardCards').innerHTML = sim.board.map(c => renderCardHTML(c, true)).join('');
+    } else {
+      $('playBoardLbl').textContent = 'Board';
+      $('playBoardCards').innerHTML = `<span style="font-size:11.5px;color:var(--muted-foreground)">Preflop</span>`;
+    }
+
+    const toCall = +(Math.max(0, sim.currentBet - hero.streetBet)).toFixed(1);
+    $('playPotMain').textContent = `Pot: ${sim.pot.toFixed(1)} bb`;
+    $('playPotDetail').textContent = sim.handOver
+      ? 'Hand complete — deal next hand'
+      : (toCall > 0 ? `Facing ${sim.currentBet.toFixed(1)} bb (${toCall} bb to call)` : 'Checked to you (0 bb to check)');
+    $('playHandCode').textContent = cardPairLabel(hero.cards[0], hero.cards[1]);
+    $('playHandRank').textContent = sim.board.length >= 3
+      ? (sim.board.length === 5 ? evalBestHand([...hero.cards, ...sim.board]).label : evaluateFlopHand(hero.cards[0], hero.cards[1], sim.board).label)
+      : 'Preflop';
+
+    // Active Villains box (flipped cards at showdown!)
+    const villains = sim.seats.filter(p => !p.isHero && !p.folded);
+    const vRow = $('playVillainsRow');
+    if (villains.length) {
+      vRow.classList.remove('hidden');
+      vRow.innerHTML = villains.map(v => {
+        const show = sim.street === 4 && sim.handOver;
+        const isWin = sim.winnerIdxs.includes(v.idx);
+        const cardsHtml = show
+          ? v.cards.map(c => `<div class="pcard xs suit-${c.s}"><span class="pcard-rank">${RANKS[c.r]}</span><span class="pcard-suit">${SUIT_SYM[c.s]}</span></div>`).join('')
+          : `<div class="mini-back"></div><div class="mini-back"></div>`;
+        return `<div class="villain-card-box ${isWin ? 'winner' : ''}">
+          <strong>${v.pos}</strong>
+          <div style="display:flex;gap:3px;">${cardsHtml}</div>
+          <span style="color:var(--muted-foreground)">${show && v.showdown ? v.showdown.label : v.lastAct}</span>
+        </div>`;
+      }).join('');
+    } else {
+      vRow.classList.add('hidden');
+    }
+
+    // Play Actions
+    const grid = $('playActionGrid');
+    const btns = [];
+    if (toCall === 0) {
+      grid.className = 'actions-grid two-col';
+      btns.push({ id: 'call', label: 'Check', sub: '0 bb', selCls: 'sel-call' });
+      btns.push({ id: 'bet', label: sim.street === 0 ? 'Raise' : 'Bet', sub: `${sim.sliderVal.toFixed(1)} bb`, selCls: 'sel-bet' });
+    } else {
+      grid.className = 'actions-grid';
+      btns.push({ id: 'fold', label: 'Fold', sub: '0 bb', selCls: 'sel-fold' });
+      const callLbl = (sim.street === 0 && sim.currentBet <= 1.0) ? 'Limp' : 'Call';
+      btns.push({ id: 'call', label: callLbl, sub: `${toCall} bb`, selCls: 'sel-call' });
+      btns.push({ id: 'bet', label: sim.currentBet > 1 || sim.street > 0 ? 'Raise' : 'Raise', sub: `${sim.sliderVal.toFixed(1)} bb`, selCls: 'sel-bet' });
+    }
+    grid.innerHTML = btns.map(b => `
+      <button class="act-btn ${sim.selectedAction === b.id ? b.selCls : ''}" data-pact="${b.id}" ${sim.handOver ? 'disabled' : ''}>
+        <span>${b.label}</span>
+        <span class="act-sub">${b.sub}</span>
+      </button>
+    `).join('');
+    grid.querySelectorAll('.act-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (sim.handOver) return;
+        sim.selectedAction = btn.dataset.pact;
+        renderPlayControls();
+      });
+    });
+
+    renderPlayControls();
+
+    // Coach Box & Log
+    const coach = sim.lastCoach;
+    $('playEqBadge').textContent = coach && sim.coachShown ? `Equity: ${coach.eq}%` : 'Equity: Tap Coach';
+    const cBox = $('playCoachBox');
+    if (coach && sim.coachShown && !sim.handOver) {
+      cBox.classList.remove('hidden');
+      $('playCoachTitle').textContent = `Coach: ${coach.recText}`;
+      $('playCoachEq').textContent = `Win/Tie: ${coach.eq}%${coach.reqEq ? ` (Need ${coach.reqEq}%)` : ''}`;
+      $('playEqFill').style.width = coach.eq + '%';
+      $('playCoachAdvice').textContent = coach.reason;
+    } else {
+      cBox.classList.add('hidden');
+    }
+
+    $('playLog').innerHTML = sim.log.map(e => `<div class="log-entry ${e.cls}">${e.text}</div>`).join('');
+    $('playActBtn').textContent = sim.handOver ? 'Deal Next Hand →' : 'Confirm Play';
+    $('playCoachBtn').classList.toggle('hidden', sim.handOver);
+  }
+
+  function renderPlayControls() {
+    const hero = sim.seats[sim.heroSeatIdx];
+    const toCall = +(Math.max(0, sim.currentBet - hero.streetBet)).toFixed(1);
+    const minBet = sim.street === 0
+      ? Math.min(hero.stack + hero.streetBet, Math.max(2.0, +(sim.currentBet * 2).toFixed(1)))
+      : Math.min(hero.stack, Math.max(1.0, +(sim.currentBet * 2).toFixed(1)));
+    const maxBet = Math.max(minBet, sim.street === 0 ? +(hero.stack + hero.streetBet).toFixed(1) : hero.stack);
+    if (sim.sliderVal < minBet) sim.sliderVal = minBet;
+    if (sim.sliderVal > maxBet) sim.sliderVal = maxBet;
+
+    const sl = $('playSizeSlider');
+    sl.min = minBet; sl.max = maxBet; sl.step = 0.5; sl.value = sim.sliderVal;
+    sl.disabled = sim.handOver;
+
+    const isBet = sim.selectedAction === 'bet';
+    $('playSliderBox').classList.toggle('dimmed', !isBet);
+    const pctPot = sim.pot > 0 ? Math.round((sim.sliderVal / sim.pot) * 100) : 0;
+    $('playSliderReadout').textContent = isBet
+      ? (sim.street === 0 ? `${sim.sliderVal.toFixed(1)} bb` : `${sim.sliderVal.toFixed(1)} bb (${pctPot}% pot)`)
+      : `Slide to Bet/Raise (${sim.sliderVal.toFixed(1)} bb)`;
+
+    // Update Bet button sublabel
+    const betBtnSub = $('playActionGrid').querySelector('[data-pact="bet"] .act-sub');
+    if (betBtnSub) betBtnSub.textContent = `${sim.sliderVal.toFixed(1)} bb`;
+    $('playActionGrid').querySelectorAll('.act-btn').forEach(btn => {
+      btn.classList.remove('sel-fold', 'sel-call', 'sel-bet');
+      if (btn.dataset.pact === sim.selectedAction) {
+        btn.classList.add(sim.selectedAction === 'fold' ? 'sel-fold' : (sim.selectedAction === 'call' ? 'sel-call' : 'sel-bet'));
+      }
+    });
+
+    // Quick presets
+    let presets = [];
+    if (sim.street === 0) {
+      presets = sim.currentBet <= 1.0 ? [2.5, 3.0, 4.0, 5.0] : [+(sim.currentBet*2.5).toFixed(1), +(sim.currentBet*3).toFixed(1), +(sim.currentBet*4).toFixed(1)];
+    } else {
+      presets = [0.33, 0.50, 0.75, 1.0].map(f => Math.max(minBet, Math.min(maxBet, +(sim.pot * f).toFixed(1))));
+    }
+    presets = Array.from(new Set(presets.filter(v => v >= minBet && v <= maxBet)));
+    $('playPresetsRow').innerHTML = presets.map(v => {
+      const lbl = sim.street === 0 ? `${v}bb` : `${v}bb (${Math.round(v/Math.max(1,sim.pot)*100)}%)`;
+      return `<button class="preset-btn ${isBet && Math.abs(sim.sliderVal - v) < 0.1 ? 'active' : ''}" data-pv="${v}" ${sim.handOver ? 'disabled' : ''}>${lbl}</button>`;
+    }).join('') + `<button class="preset-btn ${isBet && Math.abs(sim.sliderVal - maxBet) < 0.1 ? 'active' : ''}" data-pv="${maxBet}" ${sim.handOver ? 'disabled' : ''}>All-In</button>`;
+
+    $('playPresetsRow').querySelectorAll('.preset-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        if (sim.handOver) return;
+        sim.selectedAction = 'bet';
+        sim.sliderVal = parseFloat(b.dataset.pv);
+        renderPlayControls();
+      });
+    });
+
+    // Live Odds Strip
+    let cells = [];
+    if (isBet) {
+      const alpha = Math.round((sim.sliderVal / (sim.pot + sim.sliderVal)) * 100);
+      const vilOdds = Math.round((sim.sliderVal / (sim.pot + 2 * sim.sliderVal)) * 100);
+      const vb = ((sim.pot + sim.sliderVal) / Math.max(0.1, sim.sliderVal)).toFixed(1);
+      cells = [
+        { k: 'Bluff Needs Fold', v: `${alpha}%` },
+        { k: 'Villain Pot Odds', v: `${vilOdds}%` },
+        { k: 'GTO Value : Bluff', v: `${vb} : 1` }
+      ];
+    } else if (toCall > 0) {
+      const req = Math.round((toCall / (sim.pot + toCall)) * 100);
+      cells = [
+        { k: 'Req. Call Equity', v: `${req}%` },
+        { k: 'To Call', v: `${toCall} bb` },
+        { k: 'Final Pot', v: `${(sim.pot + toCall).toFixed(1)} bb` }
+      ];
+    } else {
+      cells = [
+        { k: 'Action', v: 'Free Check' },
+        { k: 'Opponents In', v: `${Math.max(0, activePlayers().length - 1)}` },
+        { k: 'Current Pot', v: `${sim.pot.toFixed(1)} bb` }
+      ];
+    }
+    $('playOddsStrip').innerHTML = cells.map(c => `<div class="odds-cell"><span class="odds-k">${c.k}</span><span class="odds-v">${c.v}</span></div>`).join('');
+  }
+
+  // =========================================================
+  // 9. EVENT BINDINGS
+  // =========================================================
+  $('appViewTabs').querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyAppView(btn.dataset.view));
+  });
+
+  $('scaleTabs').querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyScale(btn.dataset.scale);
+      saveState();
+    });
+  });
+
   $('tableTabs').querySelectorAll('.seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       $('tableTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
@@ -2975,8 +4149,47 @@
       saveState();
       populateSpotSelect();
       newHand();
+      if (sim.initialized) dealSimHand();
     });
   });
+
+  $('tableStyleTabs').querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('tableStyleTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      sim.style = btn.dataset.style;
+      saveState();
+      dealSimHand();
+    });
+  });
+
+  $('autoCoachBtn').addEventListener('click', () => {
+    sim.autoCoach = !sim.autoCoach;
+    $('autoCoachBtn').classList.toggle('active', sim.autoCoach);
+    sim.coachShown = sim.autoCoach;
+    saveState();
+    renderPlayView();
+  });
+
+  $('rebuyBtn').addEventListener('click', () => {
+    sim.heroStack = 100.0;
+    saveState();
+    dealSimHand();
+  });
+
+  $('playSizeSlider').addEventListener('input', e => {
+    if (sim.handOver) return;
+    sim.selectedAction = 'bet';
+    sim.sliderVal = parseFloat(e.target.value);
+    renderPlayControls();
+  });
+
+  $('playActBtn').addEventListener('click', heroPlayAct);
+  $('playCoachBtn').addEventListener('click', () => {
+    sim.coachShown = true;
+    renderPlayView();
+  });
+  $('playNewBtn').addEventListener('click', dealSimHand);
 
   $('modeTabs').querySelectorAll('.seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3016,6 +4229,7 @@
     state.fourColor = !state.fourColor;
     $('fourColorBtn').classList.toggle('active', state.fourColor);
     $('feltBox').classList.toggle('four-color', state.fourColor);
+    $('playFeltBox').classList.toggle('four-color', state.fourColor);
     saveState();
   });
 
@@ -3044,6 +4258,11 @@
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
+    if (state.appView === 'play') {
+      if (k === 'enter' || k === ' ') { e.preventDefault(); heroPlayAct(); }
+      else if (k === 's' && !sim.handOver) { e.preventDefault(); sim.coachShown = true; renderPlayView(); }
+      return;
+    }
     if (k === 'enter' || k === ' ') {
       e.preventDefault();
       submitAnswer();
@@ -3062,11 +4281,13 @@
 
   // Boot!
   loadSaved();
+  applyScale(state.textScale);
   $('tableTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.table === state.tableSize));
+  $('tableStyleTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.style === sim.style));
+  $('autoCoachBtn').classList.toggle('active', sim.autoCoach);
   $('chartFreqSelect').value = state.chartFreq;
   $('fourColorBtn').classList.toggle('active', state.fourColor);
   populateSpotSelect();
-  // Start on 9-Max UTG Open (or BTN vs 1 Limper) to showcase the 9-seat table + Limp/Raise/Fold immediately!
   const firstSpot = spotsForTable().find(s => s.id === 'btn_vs_1limp') || spotsForTable()[0];
   applySpotAndHand(firstSpot, null);
 })();
