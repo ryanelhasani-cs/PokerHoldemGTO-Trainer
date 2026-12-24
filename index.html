@@ -1253,6 +1253,324 @@
     transition: width 0.2s;
   }
 
+  /* Drill Session Summary button, goal banner & modal */
+  .btn-summary {
+    border: 1px solid var(--border, #d4d4d8);
+    background: var(--card, #ffffff);
+    color: var(--foreground, #18181b);
+    border-radius: var(--radius, 8px);
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 650;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .btn-summary:hover { border-color: var(--primary, #2563eb); color: var(--primary, #2563eb); }
+  .btn-summary.goal-hit {
+    background: rgba(34, 197, 94, 0.16);
+    border-color: var(--success, #22c55e);
+    color: var(--success, #16a34a);
+  }
+  .sum-pill-count {
+    font-family: var(--font-mono, monospace);
+    font-size: 10.5px;
+    opacity: 0.85;
+  }
+  .goal-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border-radius: var(--radius, 9px);
+    background: rgba(34, 197, 94, 0.14);
+    border: 1px solid var(--success, #22c55e);
+    color: var(--foreground, #18181b);
+    font-size: 12px;
+  }
+  .goal-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .goal-banner-acts {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .goal-dismiss {
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground, #71717a);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 5px;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(0, 0, 0, 0.56);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    padding-top: max(14px, env(safe-area-inset-top));
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 640px;
+    max-height: min(calc(100% - 28px), 780px);
+    overflow: hidden;
+    background: var(--card, #ffffff);
+    color: var(--foreground, #18181b);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  #summaryBody {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-right: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border, #d4d4d8);
+  }
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .modal-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .goal-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted-foreground, #71717a);
+  }
+  .modal-close {
+    border: 1px solid var(--border, #d4d4d8);
+    background: var(--secondary, #e4e4e7);
+    color: var(--foreground, #18181b);
+    border-radius: 7px;
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sum-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 500px) {
+    .sum-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .sum-kpi {
+    background: var(--secondary, #e4e4e7);
+    border: 1px solid var(--border, #d4d4d8);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sum-kpi-k {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted-foreground, #71717a);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .sum-kpi-v {
+    font-family: var(--font-mono, monospace);
+    font-size: 16px;
+    font-weight: 750;
+  }
+  .sum-sec-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground, #71717a);
+    margin-bottom: 6px;
+  }
+  .sum-cat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .sum-cat-row {
+    display: grid;
+    grid-template-columns: 78px 1fr 86px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .sum-cat-name { font-weight: 650; }
+  .sum-cat-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--secondary, #e4e4e7);
+    overflow: hidden;
+  }
+  .sum-cat-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+  .sum-cat-stat {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    text-align: right;
+    color: var(--muted-foreground, #71717a);
+  }
+  .sum-leak-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .sum-leak-card {
+    background: var(--secondary, #e4e4e7);
+    border: 1px solid var(--border, #d4d4d8);
+    border-left: 3px solid var(--warning, #f59e0b);
+    border-radius: 8px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .sum-leak-card.high { border-left-color: var(--destructive, #ef4444); }
+  .sum-leak-card.clean {
+    border-left-color: var(--success, #22c55e);
+    background: rgba(34, 197, 94, 0.1);
+  }
+  .sum-leak-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sum-leak-title { font-size: 12.5px; font-weight: 700; }
+  .sum-leak-meta {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--destructive, #dc2626);
+  }
+  .sum-leak-rule {
+    font-size: 12px;
+    color: var(--muted-foreground, #71717a);
+    line-height: 1.4;
+  }
+  .sum-miss-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sum-miss-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--secondary, #e4e4e7);
+    border: 1px solid var(--border, #d4d4d8);
+    font-size: 12px;
+  }
+  .sum-miss-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .sum-miss-main {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-weight: 650;
+  }
+  .sum-miss-sub {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    color: var(--muted-foreground, #71717a);
+  }
+  .sum-miss-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .sum-ev-bad {
+    font-family: var(--font-mono, monospace);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--destructive, #dc2626);
+  }
+  .sum-empty {
+    text-align: center;
+    padding: 20px 12px;
+    color: var(--muted-foreground, #71717a);
+    font-size: 13px;
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid var(--border, #d4d4d8);
+  }
+  .modal-foot-left {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  html[data-scale="large"] .btn-summary { font-size: 13.5px; padding: 6px 11px; }
+  html[data-scale="xl"] .btn-summary { font-size: 15.5px; padding: 7px 12px; }
+  html[data-scale="xl"] .modal-card { font-size: 16px; }
+  html[data-scale="xl"] .sum-kpi-v { font-size: 19px; }
+  html[data-scale="xl"] .sum-leak-title,
+  html[data-scale="xl"] .sum-leak-rule,
+  html[data-scale="xl"] .sum-miss-row { font-size: 15px; }
+
   .version-foot {
     text-align: center;
     font-family: var(--font-mono, monospace);
@@ -1328,6 +1646,18 @@
             <option value="never">Never</option>
           </select>
         </label>
+      </div>
+      <button class="btn-summary" id="summaryBtn" title="View distilled session summary, recurring leaks & replay hands">
+        <span>Summary</span>
+        <span class="sum-pill-count" id="summaryBtnCount">0/15</span>
+      </button>
+    </div>
+
+    <div class="goal-banner hidden" id="goalBanner">
+      <div class="goal-banner-left" id="goalBannerText">Session goal complete — review your key themes &amp; leaks!</div>
+      <div class="goal-banner-acts">
+        <button class="btn-primary" id="goalBannerOpenBtn" style="padding:5px 10px;min-height:auto;font-size:12px;">Open Summary →</button>
+        <button class="goal-dismiss" id="goalBannerDismissBtn" title="Dismiss">×</button>
       </div>
     </div>
 
@@ -1550,7 +1880,36 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.0 · Hold'em GTO Trainer</div>
+  <div class="version-foot" id="versionFoot">v2.1 · Hold'em GTO Trainer</div>
+</div>
+
+<!-- DRILL SESSION SUMMARY MODAL -->
+<div class="modal-backdrop hidden" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span class="modal-title" id="summaryModalTitle">Drill Session Summary</span>
+      <div class="modal-head-right">
+        <span class="goal-label">Goal</span>
+        <div class="segmented" id="goalTabs" role="tablist" aria-label="Session hand goal">
+          <button class="seg-btn" data-goal="0">Off</button>
+          <button class="seg-btn" data-goal="10">10</button>
+          <button class="seg-btn active" data-goal="15">15</button>
+          <button class="seg-btn" data-goal="20">20</button>
+        </div>
+        <button class="modal-close" id="summaryCloseBtn" aria-label="Close summary">×</button>
+      </div>
+    </div>
+
+    <div id="summaryBody"></div>
+
+    <div class="modal-foot">
+      <div class="modal-foot-left">
+        <button class="btn-secondary" id="copyNotesBtn">Copy Study Notes</button>
+        <button class="btn-secondary" id="newSessionBtn">New Session</button>
+      </div>
+      <button class="btn-primary" id="keepDrillingBtn" style="flex:0 0 auto;padding:8px 16px;min-height:auto;">Keep Drilling</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -2599,7 +2958,11 @@
     fourColor: true,
     pinnedSpotId: null,
     handNumber: 0,
-    stats: { hands: 0, good: 0, totalEvLoss: 0, streak: 0 },
+    stats: { hands: 0, good: 0, totalEvLoss: 0, streak: 0, bestStreak: 0 },
+    sessionGoal: 15,
+    sessionLog: [],
+    goalDismissed: false,
+    summaryOpen: false,
     spot: null,
     heroCards: [],
     heroLabel: '',
@@ -2641,7 +3004,12 @@
       if (['always','after','every3','every5','never'].includes(d.chartFreq)) state.chartFreq = d.chartFreq;
       if (['normal','large','xl'].includes(d.textScale)) state.textScale = d.textScale;
       if (typeof d.fourColor === 'boolean') state.fourColor = d.fourColor;
-      if (d.stats && typeof d.stats.hands === 'number') state.stats = d.stats;
+      if (d.stats && typeof d.stats.hands === 'number') {
+        state.stats = Object.assign({ hands: 0, good: 0, totalEvLoss: 0, streak: 0, bestStreak: 0 }, d.stats);
+      }
+      if ([0, 10, 15, 20].includes(d.sessionGoal)) state.sessionGoal = d.sessionGoal;
+      if (Array.isArray(d.sessionLog)) state.sessionLog = d.sessionLog.slice(-200);
+      if (typeof d.goalDismissed === 'boolean') state.goalDismissed = d.goalDismissed;
       if (typeof d.playStack === 'number' && d.playStack > 0) sim.heroStack = d.playStack;
       if (d.tableStyle === 'home' || d.tableStyle === 'gto') sim.style = d.tableStyle;
       if (typeof d.autoCoach === 'boolean') sim.autoCoach = d.autoCoach;
@@ -2656,6 +3024,9 @@
         chartFreq: state.chartFreq,
         fourColor: state.fourColor,
         stats: state.stats,
+        sessionGoal: state.sessionGoal,
+        sessionLog: state.sessionLog.slice(-200),
+        goalDismissed: state.goalDismissed,
         playStack: sim.heroStack,
         tableStyle: sim.style,
         autoCoach: sim.autoCoach
@@ -2796,10 +3167,17 @@
     return { min: 2.0, max: 8.0, step: 0.5, presets: [2, 3, 4, 5, 6.5], start: 2.0 };
   }
 
-  function applySpotAndHand(spot, forceLabel = null) {
+  function applySpotAndHand(spot, forceLabel = null, forceExactCards = null) {
     state.handNumber++;
     state.spot = spot;
-    const dealt = dealHeroHand(spot, forceLabel);
+    let dealt = null;
+    if (forceExactCards && forceExactCards.length === 2 && spot.category === 'postflop') {
+      const cards = forceExactCards.map(parseCard);
+      const lbl = cardPairLabel(cards[0], cards[1]);
+      dealt = { cards, lbl, heroEval: postflopStrategyForCardPair(spot, cards[0], cards[1]) };
+    } else {
+      dealt = dealHeroHand(spot, forceLabel);
+    }
     state.heroCards = dealt.cards;
     state.heroLabel = dealt.lbl;
     state.heroEval = dealt.heroEval;
@@ -3367,6 +3745,20 @@
     const avgLoss = st.hands ? -(st.totalEvLoss / st.hands) : 0;
     $('stEv').textContent = (avgLoss === 0 ? '0.00' : avgLoss.toFixed(2)) + 'bb';
     $('stStreak').textContent = st.streak;
+
+    const n = state.sessionLog.length;
+    const goal = state.sessionGoal;
+    const goalHit = goal > 0 && n >= goal;
+    $('summaryBtn').classList.toggle('goal-hit', goalHit);
+    $('summaryBtnCount').textContent = goal > 0 ? `${goalHit ? '✓ ' : ''}${n}/${goal}` : `${n}`;
+
+    const banner = $('goalBanner');
+    if (goalHit && !state.goalDismissed && !state.summaryOpen) {
+      $('goalBannerText').textContent = `Session goal hit (${n}/${goal} hands) — view your distilled study themes & biggest leaks!`;
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
   }
 
   function renderAll() {
@@ -3554,11 +3946,377 @@
     });
   }
 
+  function formatDrillActionText(s, action, sizeVal) {
+    if (action === 'fold') return 'Fold';
+    if (action === 'call') {
+      if (s.isBbCheckSpot || (s.category === 'postflop' && !s.facingBet)) return 'Check';
+      if (s.isIsoSpot) return 'Over-Limp';
+      if (s.category === 'open') return s.isSbComplete ? 'Limp 0.5bb' : 'Limp 1bb';
+      return 'Call';
+    }
+    const szTxt = s.sizeUnit === 'pct' ? `${Math.round(sizeVal)}%` : `${(+sizeVal).toFixed(1)}bb`;
+    if (s.category === 'open') return `Open ${szTxt}`;
+    if (s.isIsoSpot || s.isBbCheckSpot) return `Iso ${szTxt}`;
+    if (s.category === 'vsopen') return `3-Bet ${szTxt}`;
+    if (s.facingBet > 0) return `Raise ${szTxt}`;
+    return `Bet ${szTxt}`;
+  }
+
+  function classifyDrillLeak(s, heroEval, userAction, userSize, optPt, isGood) {
+    if (isGood) return null;
+    const optAct = optPt.action;
+    const optSz = heroEval.optSize;
+
+    if (s.category === 'open') {
+      if (s.isSbComplete) {
+        return {
+          key: 'sb_mix',
+          title: 'SB vs BB Limp / Raise Mix',
+          rule: 'Complete 0.5bb with medium playable hands and raise polarized to 3.0bb with strong value & bluffs.'
+        };
+      }
+      if (userAction === 'call') {
+        return {
+          key: 'open_limp',
+          title: 'Open-Limping First In',
+          rule: 'Never open-limp from UTG–BTN — raise playable hands to win blinds or fold junk.'
+        };
+      }
+      if (userAction === 'fold' && optAct === 'bet') {
+        return {
+          key: 'open_tight',
+          title: 'Over-Folding Openable Hands',
+          rule: 'Open wider in late positions (HJ/CO/BTN) — suited aces, broadways, and connectors print EV.'
+        };
+      }
+      if (userAction === 'bet' && optAct === 'fold') {
+        return {
+          key: 'open_loose',
+          title: 'Opening Too Loose Early',
+          rule: 'Tighten up from early seats (UTG/EP/LJ) — dominated offsuit hands bleed chips with 5–8 players behind.'
+        };
+      }
+      return {
+        key: 'open_size',
+        title: 'Preflop Open Sizing',
+        rule: 'Use a clean 2.5–3.0bb open size — tiny min-raises price in blinds too cheaply, oversized opens risk extra vs 3-bets.'
+      };
+    }
+
+    if (s.isIsoSpot || s.isBbCheckSpot) {
+      if (userAction === 'bet' && optAct === 'bet') {
+        return {
+          key: 'iso_size',
+          title: 'Iso-Raise Sizing vs Limpers',
+          rule: 'Use 3bb + 1bb per limper (4bb vs 1 limper, 5bb vs 2) — small iso-raises just invite 5-way family pots.'
+        };
+      }
+      if (optAct === 'bet' && userAction !== 'bet') {
+        return {
+          key: 'limp_passive',
+          title: 'Missing Value Iso-Raises',
+          rule: 'Punish limpers by iso-raising strong pairs & broadways (77+, ATs+, AJo+) to play heads-up in position.'
+        };
+      }
+      return {
+        key: 'limp_aggro',
+        title: 'Over-Isolating Behind Limpers',
+        rule: 'Over-limp small pairs (22–66) and suited connectors cheaply multiway; fold dominated offsuit junk.'
+      };
+    }
+
+    if (s.category === 'vsopen') {
+      if (userAction === 'fold') {
+        return {
+          key: 'vsopen_fold',
+          title: 'Over-Folding vs Opens',
+          rule: 'Defend wider with position or Big Blind pot odds — especially suited hands, pairs, and suited broadways.'
+        };
+      }
+      if (userAction === 'call' && optAct === 'fold') {
+        return {
+          key: 'vsopen_call',
+          title: 'Calling Dominated Hands vs Opens',
+          rule: 'Fold dominated offsuit hands (KJo, ATo, QJo) against tight early-position opens — especially OOP.'
+        };
+      }
+      if (userAction === 'call' && optAct === 'bet') {
+        return {
+          key: 'vsopen_no3b',
+          title: 'Flatting Value / Polar 3-Bets',
+          rule: '3-bet premiums for value and suited wheel aces (A5s/A4s) as blocker bluffs rather than flatting passively.'
+        };
+      }
+      if (userAction === 'bet' && optAct === 'bet') {
+        return {
+          key: 'vsopen_3bsize',
+          title: '3-Bet Sizing (IP vs OOP)',
+          rule: 'Size 3-bets to ~3x in position (7.5–9bb) and ~4–4.5x out of position (11–12bb) to deny easy IP calls.'
+        };
+      }
+      return {
+        key: 'vsopen_over3b',
+        title: 'Over-3-Betting Marginal Hands',
+        rule: 'Keep 3-bets tight/linear vs early opens and reserve bluff 3-bets for blocker hands like A5s/A4s.'
+      };
+    }
+
+    // Postflop leaks
+    if (s.facingBet > 0) {
+      if (userAction === 'fold') {
+        return {
+          key: 'flop_overfold',
+          title: 'Over-Folding Facing Flop C-Bets',
+          rule: 'Defend wide vs small 33% c-bets (MDF 75%) with pairs, gutshots, and backdoors; check-call most top pairs.'
+        };
+      }
+      if (userAction === 'call' && optAct === 'fold') {
+        return {
+          key: 'flop_overcall',
+          title: 'Over-Calling Large Flop Bets',
+          rule: 'Tighten up facing 75% pot bets (MDF 57%) — fold pure air and weak unpaired hands without strong draws.'
+        };
+      }
+      return {
+        key: 'flop_xr',
+        title: 'Check-Raise Selection & Sizing',
+        rule: 'Check-raise polarized (~3.2–4x) with sets, two pair, and combo draws; call most medium/top one-pair hands.'
+      };
+    }
+
+    if (userAction === 'bet' && optAct === 'bet') {
+      if (['dry-high', 'paired-low', 'monotone'].includes(s.texture) && userSize > optSz + 12) {
+        return {
+          key: 'flop_oversize_dry',
+          title: 'Oversizing Dry / Paired / Monotone Flops',
+          rule: 'Bet small (~25–33% pot) on dry A-high, paired, and monotone flops to extract thin value and deny equity cheaply.'
+        };
+      }
+      if (['wet-dynamic', 'broadway-dynamic', 'low-connected'].includes(s.texture) && userSize < optSz - 12) {
+        return {
+          key: 'flop_undersize_wet',
+          title: 'Undersizing Wet / Dynamic Flops',
+          rule: 'Size up (~65–75% pot) on wet connected and broadway flops to charge draws and maximize pot value.'
+        };
+      }
+      return {
+        key: 'flop_cbet_size',
+        title: 'Flop C-Bet Sizing Adjustment',
+        rule: 'Match bet size to board texture: ~30–33% on dry/paired/monotone boards, ~65–75% on wet/dynamic boards.'
+      };
+    }
+    if (userAction === 'bet' && optAct === 'call') {
+      return {
+        key: 'flop_overcbet',
+        title: 'Over-C-Betting High-Check Textures',
+        rule: 'Check back more on monotone flops (without flush blockers), low connected boards (765), and medium showdown pairs.'
+      };
+    }
+    return {
+      key: 'flop_missed_cbet',
+      title: 'Missing Profitable Flop C-Bets',
+      rule: 'C-bet strong value, high-equity draws, and range-advantage dry/paired boards instead of giving free turns.'
+    };
+  }
+
+  function buildSessionSummaryData() {
+    const log = state.sessionLog;
+    const hands = log.length;
+    const good = log.filter(x => x.isGood).length;
+    const totalEv = log.reduce((a, x) => a + (x.evLoss || 0), 0);
+    const acc = hands ? Math.round((good / hands) * 100) : 0;
+    const avgEv = hands ? totalEv / hands : 0;
+
+    // Category breakdown
+    const catMeta = [
+      { id: 'open', name: 'Open' },
+      { id: 'vsopen', name: 'vs Raise' },
+      { id: 'limp', name: 'Limpers' },
+      { id: 'postflop', name: 'Flop' }
+    ];
+    const cats = catMeta.map(cm => {
+      const items = log.filter(x => x.category === cm.id);
+      const ok = items.filter(x => x.isGood).length;
+      return { id: cm.id, name: cm.name, n: items.length, ok, acc: items.length ? Math.round((ok / items.length) * 100) : 0 };
+    }).filter(c => c.n > 0);
+
+    // Distilled leak themes grouped by leakKey, sorted by total EV lost
+    const leakMap = new Map();
+    for (const x of log) {
+      if (!x.leakKey) continue;
+      if (!leakMap.has(x.leakKey)) {
+        leakMap.set(x.leakKey, { key: x.leakKey, title: x.leakTitle, rule: x.leakRule, count: 0, totalEv: 0 });
+      }
+      const l = leakMap.get(x.leakKey);
+      l.count++;
+      l.totalEv = +(l.totalEv + x.evLoss).toFixed(2);
+    }
+    const leaks = Array.from(leakMap.values()).sort((a, b) => (b.totalEv - a.totalEv) || (b.count - a.count));
+
+    // Top 5 costliest mistakes for 1-tap Replay
+    const misses = log
+      .filter(x => !x.isGood && x.evLoss > 0)
+      .slice()
+      .sort((a, b) => b.evLoss - a.evLoss)
+      .slice(0, 5);
+
+    return { hands, good, acc, totalEv, avgEv, bestStreak: state.stats.bestStreak || state.stats.streak || 0, cats, leaks, misses };
+  }
+
+  function renderSummaryModal() {
+    $('goalTabs').querySelectorAll('.seg-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.goal, 10) === state.sessionGoal);
+    });
+    const d = buildSessionSummaryData();
+    const body = $('summaryBody');
+
+    if (d.hands === 0) {
+      body.innerHTML = `<div class="sum-empty">No graded drill hands in this session yet.<br>Lock in a few hands and open <strong>Summary</strong> to see your distilled leak themes and biggest spots to replay.</div>`;
+      $('copyNotesBtn').disabled = true;
+      return;
+    }
+    $('copyNotesBtn').disabled = false;
+
+    const accColor = d.acc >= 80 ? 'var(--success,#16a34a)' : (d.acc >= 65 ? 'var(--warning,#d97706)' : 'var(--destructive,#dc2626)');
+    const kpiHtml = `
+      <div class="sum-kpi-grid">
+        <div class="sum-kpi"><span class="sum-kpi-k">Hands</span><span class="sum-kpi-v">${d.hands}</span></div>
+        <div class="sum-kpi"><span class="sum-kpi-k">GTO Acc.</span><span class="sum-kpi-v" style="color:${accColor}">${d.acc}%</span></div>
+        <div class="sum-kpi"><span class="sum-kpi-k">Avg EV Loss</span><span class="sum-kpi-v">${d.avgEv === 0 ? '0.00' : '-' + d.avgEv.toFixed(2)}bb</span></div>
+        <div class="sum-kpi"><span class="sum-kpi-k">Best Streak</span><span class="sum-kpi-v">${d.bestStreak}</span></div>
+      </div>`;
+
+    const catHtml = d.cats.length ? `
+      <div>
+        <div class="sum-sec-title">Accuracy by Category</div>
+        <div class="sum-cat-list">
+          ${d.cats.map(c => {
+            const col = c.acc >= 80 ? 'var(--success,#22c55e)' : (c.acc >= 60 ? 'var(--warning,#f59e0b)' : 'var(--destructive,#ef4444)');
+            return `<div class="sum-cat-row">
+              <span class="sum-cat-name">${c.name}</span>
+              <div class="sum-cat-bar"><div class="sum-cat-fill" style="width:${c.acc}%;background:${col}"></div></div>
+              <span class="sum-cat-stat">${c.ok}/${c.n} · ${c.acc}%</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>` : '';
+
+    const leaksHtml = `
+      <div>
+        <div class="sum-sec-title">Distilled Study Themes</div>
+        <div class="sum-leak-list">
+          ${d.leaks.length ? d.leaks.slice(0, 4).map(l => `
+            <div class="sum-leak-card ${l.totalEv >= 0.5 || l.count >= 2 ? 'high' : ''}">
+              <div class="sum-leak-top">
+                <span class="sum-leak-title">${l.title}</span>
+                <span class="sum-leak-meta">${l.count}x · -${l.totalEv.toFixed(2)}bb</span>
+              </div>
+              <div class="sum-leak-rule">${l.rule}</div>
+            </div>
+          `).join('') : `
+            <div class="sum-leak-card clean">
+              <div class="sum-leak-top"><span class="sum-leak-title">Clean Session — Zero Major Leaks</span></div>
+              <div class="sum-leak-rule">Every hand in this session was within GTO tolerance (${d.hands}/${d.hands}). Bump Chart to "After Answer" or "Never" to test recall!</div>
+            </div>
+          `}
+        </div>
+      </div>`;
+
+    const missesHtml = d.misses.length ? `
+      <div>
+        <div class="sum-sec-title">Biggest Mistakes to Replay</div>
+        <div class="sum-miss-list">
+          ${d.misses.map((m, idx) => `
+            <div class="sum-miss-row">
+              <div class="sum-miss-info">
+                <div class="sum-miss-main">
+                  <span class="hand-code">${m.exactHand}</span>
+                  <span>${m.spotTitle}</span>
+                </div>
+                <div class="sum-miss-sub">You: ${m.userText} → GTO: ${m.optText}</div>
+              </div>
+              <div class="sum-miss-right">
+                <span class="sum-ev-bad">-${m.evLoss.toFixed(2)}bb</span>
+                <button class="insp-try-btn" data-replay-idx="${idx}">Replay →</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>` : '';
+
+    body.innerHTML = kpiHtml + catHtml + leaksHtml + missesHtml;
+
+    body.querySelectorAll('[data-replay-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = d.misses[parseInt(btn.dataset.replayIdx, 10)];
+        if (!m) return;
+        const spot = ALL_SPOTS.find(x => x.id === m.spotId);
+        if (!spot) return;
+        closeSummaryModal();
+        if (!spot.tables.includes(state.tableSize)) {
+          state.tableSize = spot.tables[0];
+          $('tableTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.table === state.tableSize));
+          populateSpotSelect();
+        }
+        applySpotAndHand(spot, m.handLabel, m.exactCards || null);
+      });
+    });
+  }
+
+  function openSummaryModal() {
+    state.summaryOpen = true;
+    renderSummaryModal();
+    $('summaryModal').classList.remove('hidden');
+    renderStats();
+  }
+
+  function closeSummaryModal() {
+    state.summaryOpen = false;
+    $('summaryModal').classList.add('hidden');
+    renderStats();
+  }
+
+  function resetDrillSession() {
+    state.stats = { hands: 0, good: 0, totalEvLoss: 0, streak: 0, bestStreak: 0 };
+    state.sessionLog = [];
+    state.goalDismissed = false;
+    saveState();
+    renderStats();
+    if (state.summaryOpen) renderSummaryModal();
+  }
+
+  function buildStudyNotesText() {
+    const d = buildSessionSummaryData();
+    const lines = [
+      `Hold'em GTO Study Summary (${new Date().toLocaleDateString()})`,
+      `Hands: ${d.hands} | GTO Accuracy: ${d.acc}% | Avg EV Loss: -${d.avgEv.toFixed(2)}bb | Total EV Lost: -${d.totalEv.toFixed(2)}bb`
+    ];
+    if (d.cats.length) {
+      lines.push('Categories: ' + d.cats.map(c => `${c.name} ${c.acc}% (${c.ok}/${c.n})`).join(' · '));
+    }
+    if (d.leaks.length) {
+      lines.push('', 'Key Themes to Study:');
+      for (const l of d.leaks.slice(0, 4)) {
+        lines.push(`- ${l.title} (${l.count}x, -${l.totalEv.toFixed(2)}bb): ${l.rule}`);
+      }
+    } else {
+      lines.push('', 'Key Themes: Clean session — zero major leaks!');
+    }
+    if (d.misses.length) {
+      lines.push('', 'Hands to Review:');
+      for (const m of d.misses) {
+        lines.push(`- ${m.exactHand} (${m.spotTitle}): Played ${m.userText}, GTO ${m.optText} (-${m.evLoss.toFixed(2)}bb)`);
+      }
+    }
+    return lines.join('\n');
+  }
+
   function submitAnswer() {
     if (state.answered) { newHand(); return; }
     const s = state.spot;
     const mix = state.heroEval.mix;
     const curve = computeSizingCurve(s, state.heroEval);
+    const optPt = curve.points.find(p => p.isOptimal);
     const userEv = interpolateUserEv(curve, state.selectedAction, state.sliderVal);
     let evLoss = Math.max(0, +(curve.maxEv - userEv).toFixed(2));
 
@@ -3593,11 +4351,38 @@
 
     const isGood = evLoss <= 0.10 || (chosenFreq >= 35 && evLoss <= 0.18);
     const isClose = !isGood && (evLoss <= 0.30 || chosenFreq >= 15);
+    const leak = classifyDrillLeak(s, state.heroEval, state.selectedAction, state.sliderVal, optPt, isGood);
 
     state.stats.hands++;
     state.stats.totalEvLoss += evLoss;
-    if (isGood) { state.stats.good++; state.stats.streak++; }
-    else { state.stats.streak = 0; }
+    if (isGood) {
+      state.stats.good++;
+      state.stats.streak++;
+      state.stats.bestStreak = Math.max(state.stats.bestStreak || 0, state.stats.streak);
+    } else {
+      state.stats.streak = 0;
+    }
+
+    state.sessionLog.push({
+      spotId: s.id,
+      spotTitle: s.title,
+      category: s.category,
+      handLabel: state.heroLabel,
+      exactHand: s.category === 'postflop' ? formatExactCards(state.heroCards) : state.heroLabel,
+      exactCards: s.category === 'postflop' ? state.heroCards.map(c => c.str) : null,
+      userText: formatDrillActionText(s, state.selectedAction, state.sliderVal),
+      optText: formatDrillActionText(s, optPt.action, optPt.sizeVal),
+      evLoss,
+      isGood,
+      isClose,
+      leakKey: leak ? leak.key : null,
+      leakTitle: leak ? leak.title : null,
+      leakRule: leak ? leak.rule : null
+    });
+    if (state.sessionLog.length > 200) state.sessionLog.shift();
+    if (state.sessionGoal > 0 && state.sessionLog.length === state.sessionGoal) {
+      state.goalDismissed = false;
+    }
     saveState();
 
     state.answered = true;
@@ -4802,10 +5587,53 @@
     saveState();
   });
 
-  $('resetStatsBtn').addEventListener('click', () => {
-    state.stats = { hands: 0, good: 0, totalEvLoss: 0, streak: 0 };
+  $('resetStatsBtn').addEventListener('click', resetDrillSession);
+
+  $('summaryBtn').addEventListener('click', openSummaryModal);
+  $('goalBannerOpenBtn').addEventListener('click', openSummaryModal);
+  $('goalBannerDismissBtn').addEventListener('click', () => {
+    state.goalDismissed = true;
     saveState();
     renderStats();
+  });
+  $('summaryCloseBtn').addEventListener('click', closeSummaryModal);
+  $('keepDrillingBtn').addEventListener('click', closeSummaryModal);
+  $('summaryModal').addEventListener('click', e => {
+    if (e.target === $('summaryModal')) closeSummaryModal();
+  });
+  $('goalTabs').querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.sessionGoal = parseInt(btn.dataset.goal, 10) || 0;
+      state.goalDismissed = false;
+      saveState();
+      renderSummaryModal();
+      renderStats();
+    });
+  });
+  $('newSessionBtn').addEventListener('click', () => {
+    resetDrillSession();
+    closeSummaryModal();
+  });
+  $('copyNotesBtn').addEventListener('click', () => {
+    const text = buildStudyNotesText();
+    const btn = $('copyNotesBtn');
+    const flash = () => {
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.textContent = 'Copy Study Notes'; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(flash).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); flash(); } catch (_) {}
+        ta.remove();
+      });
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); flash(); } catch (_) {}
+      ta.remove();
+    }
   });
 
   $('sizeSlider').addEventListener('input', e => {
@@ -4825,6 +5653,8 @@
   });
 
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && state.summaryOpen) { closeSummaryModal(); return; }
+    if (state.summaryOpen) return;
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     if (state.appView === 'play') {
