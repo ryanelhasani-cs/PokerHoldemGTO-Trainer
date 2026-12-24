@@ -1618,8 +1618,8 @@
 
     <div class="stats-pill" id="statsPill">
       <span class="stat-item"><span class="stat-lbl">H</span><span class="stat-val" id="stHands">0</span></span>
-      <span class="stat-item"><span class="stat-lbl">GTO</span><span class="stat-val" id="stAcc">—</span></span>
-      <span class="stat-item"><span class="stat-lbl">EV</span><span class="stat-val" id="stEv">0.00</span></span>
+      <span class="stat-item"><span class="stat-lbl">Score</span><span class="stat-val" id="stAcc">—</span></span>
+      <span class="stat-item"><span class="stat-lbl">Est.EV</span><span class="stat-val" id="stEv">0.00</span></span>
       <span class="stat-item"><span class="stat-lbl">Streak</span><span class="stat-val" id="stStreak">0</span></span>
       <button class="stat-reset" id="resetStatsBtn" title="Reset session stats">↺</button>
     </div>
@@ -1768,8 +1768,8 @@
     <div class="fb-grid">
       <div class="ev-chart-box">
         <div class="ev-chart-title">
-          <span>EV by Sizing (bb)</span>
-          <span id="evChartLegend">★ Optimal · ● You</span>
+          <span>Modeled EV by Sizing (bb)</span>
+          <span id="evChartLegend">★ Target · ● You</span>
         </div>
         <svg class="ev-svg" id="evSvg" viewBox="0 0 360 118" preserveAspectRatio="none"></svg>
       </div>
@@ -1880,7 +1880,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.1 · Hold'em GTO Trainer</div>
+  <div class="version-foot" id="versionFoot">v2.2 · Hold'em GTO Trainer (Heuristic Model)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -2812,49 +2812,56 @@
   const ALL_SPOTS = [...PREFLOP_SPOTS, ...POSTFLOP_SPOTS];
 
   // =========================================================
-  // 3. EV MODEL FOR POT VALUE OPTIMIZATION CURVE
+  // 3. NASH-CONSISTENT MODELED EV CURVE (HEURISTIC ENGINE)
   // =========================================================
   function computeSizingCurve(spot, heroEval) {
     const mix = heroEval.mix;
     const pot = spot.pot;
     const points = [];
 
+    const betF = ((mix.big || 0) + (mix.small || 0)) / 100;
+    const callF = (mix.call || 0) / 100;
+    const foldF = (mix.fold || 0) / 100;
+    const maxF = Math.max(betF, callF, foldF);
+
+    // Nash indifference helper: mixed actions (>= 25%) stay within ~0.00–0.04bb of optimal;
+    // low-freq mixes (< 25%) incur moderate loss; pure 0% errors incur real EV loss.
+    const evGapFor = (f, zeroScale = 0.85) => {
+      if (f >= maxF - 0.001) return 0;
+      if (f >= 0.25) return +Math.max(0.01, (maxF - f) * 0.08).toFixed(2);
+      if (f > 0) return +(0.06 + (0.25 - f) * 1.05).toFixed(2);
+      return +(0.32 + maxF * zeroScale).toFixed(2);
+    };
+
     if (spot.category === 'open') {
       const opt = spot.optimalSize;
-      const bF = mix.big / 100, cF = (mix.call || 0) / 100, fF = mix.fold / 100;
       const tb = heroEval.tierBonus || 0;
-      const baseRaiseEv = spot.isSbComplete
-        ? +((bF - fF) * 1.45 + (bF > 0 ? tb * bF * 0.55 : 0)).toFixed(2)
-        : +((bF - 0.50) * (1.90 + tb)).toFixed(2);
-      // Limp EV: slightly negative/suboptimal on UTG-BTN; genuinely competitive on SB vs BB when cF > 0!
-      let limpEv;
-      if (spot.isSbComplete) {
-        limpEv = cF > 0 ? +((cF - fF) * 1.25 + (bF * 0.35)).toFixed(2) : -0.32;
-        if (cF >= bF && cF >= fF) limpEv = Math.max(limpEv, baseRaiseEv + (cF - bF) * 0.25, 0.08);
-        else if (fF > bF && fF > cF) limpEv = Math.min(limpEv, -0.06);
+      let foldEv = 0, limpEv, betEv;
+      if (foldF >= maxF - 0.001) {
+        betEv = -evGapFor(betF, 0.55);
+        limpEv = spot.isSbComplete ? -evGapFor(callF, 0.45) : -Math.max(0.34, evGapFor(0, 0.32));
       } else {
-        // Open-limping UTG-BTN always leaks EV vs raising (for playable hands) or folding (for junk)
-        limpEv = bF > 0.5 ? +(baseRaiseEv - 0.42).toFixed(2) : -0.34;
-      }
-      let adjRaise = baseRaiseEv;
-      if (spot.isSbComplete) {
-        if (bF >= cF && bF >= fF) adjRaise = Math.max(baseRaiseEv, limpEv + (bF - cF) * 0.25, 0.10);
-        else if (fF > bF && fF > cF) adjRaise = Math.min(baseRaiseEv, -0.08);
+        const bestEv = +(evGapFor(foldF, 0.55) + (foldF === 0 ? tb * 0.55 : 0)).toFixed(2);
+        betEv = +(bestEv - evGapFor(betF, 0.55)).toFixed(2);
+        limpEv = spot.isSbComplete
+          ? +(bestEv - evGapFor(callF, 0.45)).toFixed(2)
+          : +(betEv - 0.42).toFixed(2);
       }
 
-      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: 0 });
+      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: foldEv });
       points.push({ key: 'call', label: spot.isSbComplete ? 'Limp .5' : 'Limp 1', action: 'call', sizeVal: spot.toCall, ev: +limpEv.toFixed(2) });
       const sizes = [2.0, 2.5, 3.0, 3.5, 4.5];
       for (const sz of sizes) {
         const diff = sz - opt;
         const sizePenalty = (diff < 0 ? Math.pow(diff * 1.05, 2) : Math.pow(diff * 0.68, 2)) * 0.22;
-        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(adjRaise - sizePenalty).toFixed(2) });
+        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(betEv - sizePenalty).toFixed(2) });
       }
     } else if (spot.isBbCheckSpot) {
       const opt = spot.optimalSize;
-      const bF = mix.big / 100, cF = mix.call / 100;
-      const checkEv = +(0.35 + (heroEval.tierBonus || 0) * 0.7).toFixed(2);
-      const peakRaiseEv = +(checkEv + (bF - cF) * 0.62 + (bF > cF ? 0.14 : -0.18)).toFixed(2);
+      const baseEv = +(0.35 + (heroEval.tierBonus || 0) * 0.7).toFixed(2);
+      const bestEv = +(baseEv + (betF >= callF ? 0.12 : 0)).toFixed(2);
+      const checkEv = +(bestEv - evGapFor(callF, 0.45)).toFixed(2);
+      const peakRaiseEv = +(bestEv - evGapFor(betF, 0.50)).toFixed(2);
       points.push({ key: 'call', label: 'Check', action: 'call', sizeVal: 0, ev: checkEv });
       const sizes = [2.5, 3.0, 3.5, 4.5, 5.5];
       for (const sz of sizes) {
@@ -2864,43 +2871,54 @@
       }
     } else if (spot.category === 'vsopen' || spot.isIsoSpot) {
       const opt = spot.optimalSize;
-      const bF = mix.big / 100, cF = mix.call / 100, fF = mix.fold / 100;
-      const callEv = cF > 0 ? +((cF - fF * 0.85) * 1.35 + (bF * 0.65)).toFixed(2) : -0.42;
-      const peakRaiseEv = bF > 0 ? +((bF - fF * 0.75) * 1.65 + (cF * 0.55) + 0.12).toFixed(2) : Math.min(callEv - 0.45, -0.55);
-      const adjCall = cF >= bF && cF >= fF ? Math.max(callEv, peakRaiseEv + (cF - bF) * 0.35, 0.08) : callEv;
-      const adjRaise = bF >= cF && bF >= fF ? Math.max(peakRaiseEv, adjCall + (bF - cF) * 0.35, 0.12) : Math.min(peakRaiseEv, adjCall - 0.08);
-      const callEvAdj = spot.id === 'sb_vs_btn' ? Math.min(adjCall - 0.35, -0.18) : adjCall;
+      const tb = heroEval.tierBonus || 0;
+      let foldEv = 0, callEv, raiseEv;
+      if (foldF >= maxF - 0.001) {
+        callEv = -evGapFor(callF, 0.55);
+        raiseEv = -evGapFor(betF, 0.65);
+      } else {
+        const bestEv = +(evGapFor(foldF, 0.65) + (foldF === 0 ? tb * 0.55 : 0)).toFixed(2);
+        callEv = +(bestEv - evGapFor(callF, 0.55)).toFixed(2);
+        raiseEv = +(bestEv - evGapFor(betF, 0.65)).toFixed(2);
+      }
+      if (spot.id === 'sb_vs_btn' && callF === 0) callEv = Math.min(callEv, -0.35);
 
-      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: 0 });
-      points.push({ key: 'call', label: spot.isIsoSpot ? 'Limp 1' : 'Call', action: 'call', sizeVal: spot.toCall, ev: +callEvAdj.toFixed(2) });
+      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: foldEv });
+      points.push({ key: 'call', label: spot.isIsoSpot ? 'Limp 1' : 'Call', action: 'call', sizeVal: spot.toCall, ev: +callEv.toFixed(2) });
       const sizes = spot.isIsoSpot
         ? (opt >= 5 ? [3.0, 4.0, 5.0, 6.5, 8.0] : [2.5, 3.0, 4.0, 5.0, 6.5])
         : (opt >= 10.5 ? [7.5, 9.5, opt, 13.5, 15.5] : (opt >= 8.5 ? [6.5, 7.5, 9.0, 11.0, 13.0] : [5.5, 6.5, 7.5, 9.5, 11.5]));
       for (const sz of sizes) {
         const rel = (sz - opt) / opt;
         const pen = Math.pow(rel, 2) * (rel < 0 ? 1.85 : 1.45);
-        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(adjRaise - pen).toFixed(2) });
+        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(raiseEv - pen).toFixed(2) });
       }
     } else if (spot.facingBet > 0) {
       const opt = spot.optimalSize;
-      const rF = mix.big / 100, cF = mix.call / 100, fF = mix.fold / 100;
       const str = (heroEval.ev.strength || 40) / 100;
-      const callEv = fF > 0.6 ? -0.38 : +((str * pot * 0.55) + (cF - fF) * 0.65).toFixed(2);
-      const peakRaiseEv = rF > 0.1 ? +(callEv + (rF - cF) * 0.72 + (rF > 0.5 ? 0.18 : -0.14)).toFixed(2) : callEv - 0.55;
-      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: 0 });
+      let foldEv = 0, callEv, raiseEv;
+      if (foldF >= maxF - 0.001) {
+        callEv = -evGapFor(callF, 0.55);
+        raiseEv = -evGapFor(betF, 0.70);
+      } else {
+        const bestEv = +(Math.max(evGapFor(foldF, 0.65), foldF === 0 ? str * pot * 0.45 : 0)).toFixed(2);
+        callEv = +(bestEv - evGapFor(callF, 0.55)).toFixed(2);
+        raiseEv = +(bestEv - evGapFor(betF, 0.70)).toFixed(2);
+      }
+      points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: foldEv });
       points.push({ key: 'call', label: 'Call', action: 'call', sizeVal: spot.toCall, ev: +callEv.toFixed(2) });
       for (const m of [0.68, 0.85, 1.0, 1.22, 1.5]) {
         const sz = Math.round(opt * m * 2) / 2;
         const rel = (sz - opt) / opt;
-        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(peakRaiseEv - Math.pow(rel, 2) * 1.85).toFixed(2) });
+        points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(raiseEv - Math.pow(rel, 2) * 1.85).toFixed(2) });
       }
     } else {
-      const bBig = mix.big / 100, bSm = mix.small / 100, chk = mix.call / 100;
+      const bBig = (mix.big || 0) / 100, bSm = (mix.small || 0) / 100;
       const str = (heroEval.ev.strength || 40) / 100;
-      const checkEv = +(str * pot * 0.68 + 0.15).toFixed(2);
+      const bestEv = +(str * pot * 0.68 + 0.25).toFixed(2);
       const optPct = heroEval.optSize || (bBig > bSm ? spot.optimalSize : 33);
-      const totalBetFreq = bBig + bSm;
-      const peakBetEv = +(checkEv + (totalBetFreq - chk) * 0.62 + (totalBetFreq > chk ? 0.10 : (totalBetFreq < chk ? -0.12 : 0))).toFixed(2);
+      const checkEv = +(bestEv - evGapFor(callF, 0.45)).toFixed(2);
+      const peakBetEv = +(bestEv - evGapFor(betF, 0.45)).toFixed(2);
 
       const pctPoints = optPct === 30 ? [20, 30, 50, 75, 100, 125]
         : (optPct === 55 || optPct === 60) ? [25, 33, optPct, 75, 100, 125]
@@ -2909,9 +2927,14 @@
 
       points.push({ key: 'call', label: 'Check', action: 'call', sizeVal: 0, ev: checkEv });
       for (const p of pctPoints) {
+        // If both small & big bet are genuinely mixed (>=25% each), soften the penalty at the secondary size
         const dist = (p - optPct) / 100;
         const asym = optPct <= 40 ? (dist > 0 ? 1.45 : 1.1) : (dist < 0 ? 1.3 : 1.15);
-        points.push({ key: 'sz_' + p, label: p + '%', action: 'bet', sizeVal: p, ev: +(peakBetEv - Math.pow(dist * asym, 2) * 0.95).toFixed(2) });
+        let pen = Math.pow(dist * asym, 2) * 0.95;
+        if (bBig >= 0.25 && bSm >= 0.25 && ((optPct > 48 && p <= 35 && p >= 25) || (optPct <= 48 && p >= 65 && p <= 75))) {
+          pen = Math.min(pen, 0.04);
+        }
+        points.push({ key: 'sz_' + p, label: p + '%', action: 'bet', sizeVal: p, ev: +(peakBetEv - pen).toFixed(2) });
       }
     }
 
@@ -3487,7 +3510,7 @@
         $('hiddenSub').textContent = `Every ${mod === 3 ? '3rd' : '5th'} hand shows the live chart before you act.`;
       } else {
         $('hiddenTitle').textContent = 'Blind Drill Mode';
-        $('hiddenSub').textContent = 'Range chart is off. Use Peek anytime to check the solver matrix.';
+        $('hiddenSub').textContent = 'Range chart is off. Use Peek anytime to check the reference matrix.';
       }
       return;
     }
@@ -3829,7 +3852,7 @@
       if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'oesd') return `${label} (Semi-Bluff / Defend) — strong equity + fold equity makes check-raising or calling clearly +EV.`;
       if (made === 'overpair' || made === 'topPairGood' || made === 'topPairWeak') return `${label} (Bluff-Catcher / Call) — beats villain's bluffs and thin bets; calling keeps bluffs in.`;
       if (made === 'medPair' || made === 'weakPair') return `${label} (Marginal Defend) — priced in vs small bets, folds more facing 75% pot pressure.`;
-      if (mix.fold >= 60) return `${label} (Give Up) — lacks equity and clean outs to meet required pot odds.`;
+      if (mix.fold >= 50) return `${label} (${mix.call >= 25 ? 'Marginal Fold / Peel' : 'Give Up'}) — ${s.texture === 'facing-big-cbet' ? 'facing 75% pot pressure, folding is preferred with occasional backdoor floats.' : 'lacks enough equity and clean outs to meet required pot odds.'}`;
       return `${label} (Thin Peel / Float) — backdoor equity and cheap pot odds justify defending vs a small c-bet.`;
     }
     if (made === 'monster' || made === 'strong') return `${label} (Nutted Value) — builds the pot immediately using this texture's preferred sizing.`;
@@ -3848,13 +3871,13 @@
     const pill = $('verdictPill');
     if (isSolution) {
       pill.className = 'verdict-pill verdict-info';
-      pill.textContent = 'GTO Breakdown · Unscored';
-      $('evLossTag').textContent = `Optimal EV: ${optPt.ev >= 0 ? '+' : ''}${optPt.ev.toFixed(2)} bb`;
-      $('evChartLegend').textContent = `★ Optimal: ${optPt.label} (${optPt.ev >= 0 ? '+' : ''}${optPt.ev.toFixed(2)}bb)`;
+      pill.textContent = 'Heuristic Breakdown · Unscored';
+      $('evLossTag').textContent = `Est. Target EV: ${optPt.ev >= 0 ? '+' : ''}${optPt.ev.toFixed(2)} bb`;
+      $('evChartLegend').textContent = `★ Target: ${optPt.label} (${optPt.ev >= 0 ? '+' : ''}${optPt.ev.toFixed(2)}bb)`;
     } else {
       if (isGood) {
         pill.className = 'verdict-pill verdict-good';
-        pill.textContent = evLoss <= 0.02 ? '✓ GTO Optimal' : '✓ Good GTO Play';
+        pill.textContent = evLoss <= 0.02 ? '✓ Target Play' : '✓ Solid Play (In Mix)';
       } else if (isClose) {
         pill.className = 'verdict-pill verdict-warn';
         pill.textContent = '≈ Close / Sizing Leak';
@@ -3862,7 +3885,7 @@
         pill.className = 'verdict-pill verdict-bad';
         pill.textContent = '✕ Suboptimal Play';
       }
-      $('evLossTag').textContent = `EV Loss: ${evLoss === 0 ? '0.00' : '-' + evLoss.toFixed(2)} bb`;
+      $('evLossTag').textContent = `Est. EV Loss: ${evLoss === 0 ? '0.00' : '-' + evLoss.toFixed(2)} bb`;
       const callLbl = s.isBbCheckSpot || (s.category === 'postflop' && !s.facingBet) ? 'Check' : (s.category === 'open' || s.isIsoSpot ? 'Limp' : 'Call');
       const userLbl = userAction === 'fold' ? 'Fold' : (userAction === 'call' ? callLbl : (s.sizeUnit === 'pct' ? userSizeVal + '%' : userSizeVal.toFixed(1) + 'bb'));
       $('evChartLegend').textContent = `★ ${optPt.label} · ● You: ${userLbl}`;
@@ -4171,7 +4194,10 @@
     const body = $('summaryBody');
 
     if (d.hands === 0) {
-      body.innerHTML = `<div class="sum-empty">No graded drill hands in this session yet.<br>Lock in a few hands and open <strong>Summary</strong> to see your distilled leak themes and biggest spots to replay.</div>`;
+      const legacyNote = state.stats.hands > 0
+        ? `<br><br><span style="font-size:11.5px;opacity:0.85">Note: Your top bar shows ${state.stats.hands} earlier hands from before session tracking. New hands appear here automatically, or tap <strong>New Session</strong> to reset both.</span>`
+        : '';
+      body.innerHTML = `<div class="sum-empty">No graded drill hands in this session yet.<br>Lock in a few hands and open <strong>Summary</strong> to see your distilled leak themes and biggest spots to replay.${legacyNote}</div>`;
       $('copyNotesBtn').disabled = true;
       return;
     }
@@ -4181,8 +4207,8 @@
     const kpiHtml = `
       <div class="sum-kpi-grid">
         <div class="sum-kpi"><span class="sum-kpi-k">Hands</span><span class="sum-kpi-v">${d.hands}</span></div>
-        <div class="sum-kpi"><span class="sum-kpi-k">GTO Acc.</span><span class="sum-kpi-v" style="color:${accColor}">${d.acc}%</span></div>
-        <div class="sum-kpi"><span class="sum-kpi-k">Avg EV Loss</span><span class="sum-kpi-v">${d.avgEv === 0 ? '0.00' : '-' + d.avgEv.toFixed(2)}bb</span></div>
+        <div class="sum-kpi"><span class="sum-kpi-k">Trainer Score</span><span class="sum-kpi-v" style="color:${accColor}">${d.acc}%</span></div>
+        <div class="sum-kpi"><span class="sum-kpi-k">Est. EV Loss</span><span class="sum-kpi-v">${d.avgEv === 0 ? '0.00' : '-' + d.avgEv.toFixed(2)}bb</span></div>
         <div class="sum-kpi"><span class="sum-kpi-k">Best Streak</span><span class="sum-kpi-v">${d.bestStreak}</span></div>
       </div>`;
 
@@ -4233,7 +4259,7 @@
                   <span class="hand-code">${m.exactHand}</span>
                   <span>${m.spotTitle}</span>
                 </div>
-                <div class="sum-miss-sub">You: ${m.userText} → GTO: ${m.optText}</div>
+                <div class="sum-miss-sub">You: ${m.userText} → Target: ${m.optText}</div>
               </div>
               <div class="sum-miss-right">
                 <span class="sum-ev-bad">-${m.evLoss.toFixed(2)}bb</span>
@@ -4244,7 +4270,8 @@
         </div>
       </div>` : '';
 
-    body.innerHTML = kpiHtml + catHtml + leaksHtml + missesHtml;
+    const modelFoot = `<div style="font-size:11px;color:var(--muted-foreground,#71717a);line-height:1.4">Scores &amp; EV losses are computed from the trainer's curated heuristic ranges and sizing model (not external solver exports).</div>`;
+    body.innerHTML = kpiHtml + catHtml + leaksHtml + missesHtml + modelFoot;
 
     body.querySelectorAll('[data-replay-idx]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -4253,12 +4280,15 @@
         const spot = ALL_SPOTS.find(x => x.id === m.spotId);
         if (!spot) return;
         closeSummaryModal();
+        if (state.appView !== 'drills') applyAppView('drills');
         if (!spot.tables.includes(state.tableSize)) {
           state.tableSize = spot.tables[0];
           $('tableTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.table === state.tableSize));
           populateSpotSelect();
         }
-        applySpotAndHand(spot, m.handLabel, m.exactCards || null);
+        const safeExact = (m.exactCards && m.exactCards.length === 2 && spot.board && !spot.board.includes(m.exactCards[0]) && !spot.board.includes(m.exactCards[1]))
+          ? m.exactCards : null;
+        applySpotAndHand(spot, m.handLabel, safeExact);
       });
     });
   }
@@ -4288,8 +4318,8 @@
   function buildStudyNotesText() {
     const d = buildSessionSummaryData();
     const lines = [
-      `Hold'em GTO Study Summary (${new Date().toLocaleDateString()})`,
-      `Hands: ${d.hands} | GTO Accuracy: ${d.acc}% | Avg EV Loss: -${d.avgEv.toFixed(2)}bb | Total EV Lost: -${d.totalEv.toFixed(2)}bb`
+      `Hold'em Trainer Study Summary (${new Date().toLocaleDateString()})`,
+      `Hands: ${d.hands} | Trainer Score: ${d.acc}% | Est. Avg EV Loss: -${d.avgEv.toFixed(2)}bb | Est. Total EV Lost: -${d.totalEv.toFixed(2)}bb`
     ];
     if (d.cats.length) {
       lines.push('Categories: ' + d.cats.map(c => `${c.name} ${c.acc}% (${c.ok}/${c.n})`).join(' · '));
@@ -4341,11 +4371,13 @@
       const tol = s.sizeUnit === 'pct' ? 12 : (s.sizeUnit === 'xr_bb' ? 1.5 : 0.6);
       if (Math.abs(diff) <= tol && chosenFreq >= 25) {
         evLoss = Math.min(evLoss, 0.03);
-        sizingDeltaNote = `Spot-on sizing (${s.sizeUnit === 'pct' ? state.sliderVal + '%' : state.sliderVal.toFixed(1) + 'bb'} vs GTO ${s.sizeUnit === 'pct' ? optSz + '%' : optSz + 'bb'}).`;
+        sizingDeltaNote = `Spot-on sizing (${s.sizeUnit === 'pct' ? state.sliderVal + '%' : state.sliderVal.toFixed(1) + 'bb'} vs target ${s.sizeUnit === 'pct' ? optSz + '%' : optSz + 'bb'}).`;
+      } else if (s.sizeUnit === 'pct' && (mix.big || 0) >= 25 && (mix.small || 0) >= 25 && state.sliderVal >= 25 && state.sliderVal <= 80) {
+        sizingDeltaNote = `Mixed sizing spot (${state.sliderVal}% pot — model blends small ~33% and large ~${s.optimalSize}%, intermediate size is a modeled estimate).`;
       } else if (diff > tol) {
-        sizingDeltaNote = `Oversized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ' + optSz + 'bb'}) — folds out worse hands and risks more against raises.`;
+        sizingDeltaNote = `Oversized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ~' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ~' + optSz + 'bb'}) — folds out worse hands and risks more against raises.`;
       } else if (diff < -tol) {
-        sizingDeltaNote = `Undersized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ' + optSz + 'bb'}) — leaves pot value on the table and gives cheap odds.`;
+        sizingDeltaNote = `Undersized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ~' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ~' + optSz + 'bb'}) — leaves pot value on the table and gives cheap odds.`;
       }
     }
 
@@ -5228,50 +5260,67 @@
     const alive = activePlayers();
     for (const p of alive) p.showdown = evalBestHand([...p.cards, ...sim.board]);
 
-    // Exact multi-way side-pot & uncalled-bet refund resolution using each seat's `committed`
-    const levels = Array.from(new Set(alive.map(p => p.committed).filter(v => v > 0))).sort((a, b) => a - b);
-    const payouts = new Map();
-    const uncalledRefunds = new Map();
-    let prev = 0;
-    for (const lvl of levels) {
-      let slicePot = 0;
-      for (const s of sim.seats) {
-        const contrib = Math.max(0, Math.min(s.committed, lvl) - prev);
-        slicePot += contrib;
-      }
-      slicePot = +slicePot.toFixed(1);
-      prev = lvl;
-      if (slicePot <= 0) continue;
+    // Exact integer-tenths (0.1bb) multi-way side-pot & uncalled-bet refund resolution (100% chip-conserving!)
+    const nSeats = sim.seats.length;
+    const committedT = sim.seats.map(s => Math.round((s.committed || 0) * 10));
+    const levels = Array.from(new Set(alive.map(p => committedT[p.idx]).filter(v => v > 0))).sort((a, b) => a - b);
+    const payoutsT = new Map();
+    const uncalledT = new Map();
+    const maxAliveLvl = levels.length ? levels[levels.length - 1] : 0;
 
-      const eligible = alive.filter(p => p.committed >= lvl - 0.01);
+    // Any folded dead chips above maxAliveLvl belong to the top contested slice
+    let extraDeadT = 0;
+    for (const s of sim.seats) {
+      if (committedT[s.idx] > maxAliveLvl) extraDeadT += committedT[s.idx] - maxAliveLvl;
+    }
+
+    let prev = 0;
+    for (let li = 0; li < levels.length; li++) {
+      const lvl = levels[li];
+      let sliceT = 0;
+      for (const s of sim.seats) {
+        const contrib = Math.max(0, Math.min(committedT[s.idx], lvl) - prev);
+        sliceT += contrib;
+      }
+      if (li === levels.length - 1) sliceT += extraDeadT;
+      prev = lvl;
+      if (sliceT <= 0) continue;
+
+      const eligible = alive.filter(p => committedT[p.idx] >= lvl);
       if (eligible.length === 1) {
-        // Uncalled excess bet: refund directly to this player
         const solo = eligible[0];
-        solo.stack = +(solo.stack + slicePot).toFixed(1);
+        solo.stack = +(Math.round(solo.stack * 10 + sliceT) / 10).toFixed(1);
         if (solo.isHero) sim.heroStack = solo.stack;
-        uncalledRefunds.set(solo.idx, +((uncalledRefunds.get(solo.idx) || 0) + slicePot).toFixed(1));
+        uncalledT.set(solo.idx, (uncalledT.get(solo.idx) || 0) + sliceT);
       } else {
         let bestSc = -1;
         for (const p of eligible) if (p.showdown.score > bestSc) bestSc = p.showdown.score;
-        const sliceWinners = eligible.filter(p => p.showdown.score === bestSc);
-        const share = +(slicePot / sliceWinners.length).toFixed(1);
+        // Sort winners clockwise starting from SB (nSeats - 2) for exact odd-chip poker rule
+        const sbIdx = Math.max(0, nSeats - 2);
+        const sliceWinners = eligible
+          .filter(p => p.showdown.score === bestSc)
+          .sort((a, b) => ((a.idx - sbIdx + nSeats) % nSeats) - ((b.idx - sbIdx + nSeats) % nSeats));
+        const baseT = Math.floor(sliceT / sliceWinners.length);
+        let remT = sliceT - baseT * sliceWinners.length;
         for (const w of sliceWinners) {
-          w.stack = +(w.stack + share).toFixed(1);
+          const awardT = baseT + (remT > 0 ? 1 : 0);
+          if (remT > 0) remT--;
+          w.stack = +(Math.round(w.stack * 10 + awardT) / 10).toFixed(1);
           if (w.isHero) sim.heroStack = w.stack;
-          payouts.set(w.idx, +((payouts.get(w.idx) || 0) + share).toFixed(1));
+          payoutsT.set(w.idx, (payoutsT.get(w.idx) || 0) + awardT);
         }
       }
     }
 
-    sim.winnerIdxs = Array.from(payouts.keys());
-    const heroWon = payouts.has(sim.heroSeatIdx);
-    const summaryParts = Array.from(payouts.entries()).map(([idx, amt]) => {
+    sim.winnerIdxs = Array.from(payoutsT.keys());
+    const heroWon = payoutsT.has(sim.heroSeatIdx);
+    const summaryParts = Array.from(payoutsT.entries()).map(([idx, t]) => {
       const w = sim.seats[idx];
-      return `${w.isHero ? 'You' : w.pos} (${w.showdown.label}, +${amt.toFixed(1)}bb)`;
+      return `${w.isHero ? 'You' : w.pos} (${w.showdown.label}, +${(t / 10).toFixed(1)}bb)`;
     });
-    const refundNote = Array.from(uncalledRefunds.entries()).map(([idx, amt]) => {
+    const refundNote = Array.from(uncalledT.entries()).map(([idx, t]) => {
       const p = sim.seats[idx];
-      return `${p.isHero ? 'You' : p.pos} refunded ${amt.toFixed(1)}bb uncalled`;
+      return `${p.isHero ? 'You' : p.pos} refunded ${(t / 10).toFixed(1)}bb uncalled`;
     }).join('; ');
     const msg = `Showdown: ${summaryParts.join(' & ')}${refundNote ? ' · ' + refundNote : ''}`;
     pushLog(msg, heroWon ? 'good' : 'bad');
