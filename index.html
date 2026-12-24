@@ -1230,9 +1230,15 @@
   .coach-live-head {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
     font-weight: 700;
     color: var(--info, #3b82f6);
     font-size: 11.5px;
+  }
+  #playCoachEq {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .eq-bar {
     height: 8px;
@@ -1544,7 +1550,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v1.8 · Hold'em GTO Trainer</div>
+  <div class="version-foot" id="versionFoot">v1.9 · Hold'em GTO Trainer</div>
 </div>
 
 <script>
@@ -2061,7 +2067,8 @@
   // 2. POSTFLOP HAND EVALUATOR & GTO TEXTURE ENGINE
   // =========================================================
   function parseCard(str) {
-    return { r: RANKS.indexOf(str[0]), s: str[1], str };
+    const r = RANKS.indexOf(str[0]);
+    return { r, s: str[1], v: 14 - r, str };
   }
 
   function evaluateFlopHand(c1, c2, board) {
@@ -3663,27 +3670,196 @@
     return { score: best, cat, label: names[cat] };
   }
 
-  function estimateEquity(heroCards, board, numOpp, trials = 280) {
+  function makeSeededRng(seedStr) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    let a = h >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hadMissedRiverDraw(c1, c2, board) {
+    if (board.length !== 5) return false;
+    // Busted flush draw: 2 suited hole cards matching 2 cards on board (4-to-a-flush)
+    if (c1.s === c2.s) {
+      let bMatch = 0;
+      for (const b of board) if (b.s === c1.s) bMatch++;
+      if (bMatch === 2) return true;
+    }
+    // Busted straight draw: hero hole cards within 2 ranks of each other interacting with board
+    const gap = Math.abs(c1.r - c2.r);
+    if (gap >= 1 && gap <= 3) {
+      const vals = Array.from(new Set([c1, c2, ...board.slice(0, 4)].map(c => 14 - c.r)));
+      if (vals.includes(14)) vals.push(1);
+      for (let low = 1; low <= 10; low++) {
+        let have = 0;
+        for (let v = low; v < low + 5; v++) if (vals.includes(v)) have++;
+        if (have === 4) return true;
+      }
+    }
+    return false;
+  }
+
+  function villainComboWeight(v, c1, c2, board, preSc, postEv, missedDraw) {
+    const rng = v.range || { preMin: 25, preMax: 100, postCalls: 0, postBets: 0, betThisStreet: false };
+    let w = 1.0;
+    if (preSc < rng.preMin) w *= 0.04;
+    else if (rng.preMax && preSc > rng.preMax) w *= 0.16;
+
+    if (board.length >= 3 && (rng.postCalls > 0 || rng.postBets > 0 || rng.betThisStreet)) {
+      const st = postEv ? postEv.strength : 20;
+      const dr = postEv ? postEv.draw : 'none';
+      const isRiver = board.length === 5;
+
+      if (rng.betThisStreet) {
+        if (isRiver) {
+          // Polarized River betting range: strong value (top pair good+) + realistic ~16% bluffs
+          if (st >= 68) w *= 1.0;
+          else if (st >= 60) w *= 0.65;
+          else if (st >= 48) w *= 0.20;
+          else if (st >= 36) w *= 0.08;
+          else w *= (missedDraw ? 0.26 : 0.10);
+        } else {
+          // Flop/Turn betting range: strong made + high-equity draws + bluffs
+          if (st >= 62 || dr === 'comboDraw' || dr === 'nutFD' || dr === 'fd' || dr === 'oesd') w *= 1.0;
+          else if (st >= 46 || dr === 'gutshot') w *= 0.35;
+          else w *= 0.14;
+        }
+      } else {
+        // Villain called (or previously bet) on prior streets — filter out uninvolved junk!
+        const streetsDefended = rng.postCalls + rng.postBets;
+        if (st >= 64) w *= 1.0;
+        else if (st >= 48) w *= 0.78;
+        else if (st >= 38) w *= (streetsDefended >= 2 ? 0.22 : 0.42);
+        else if (!isRiver && dr !== 'none') w *= 0.82;
+        else if (isRiver && missedDraw) w *= (streetsDefended >= 2 ? 0.24 : 0.32);
+        else w *= (streetsDefended >= 2 ? 0.02 : 0.07);
+      }
+    }
+    return Math.max(0.002, w);
+  }
+
+  function estimateEquity(heroCards, board, villainsOrCount, trials = 300) {
+    const villains = Array.isArray(villainsOrCount)
+      ? villainsOrCount
+      : Array.from({ length: Math.max(1, villainsOrCount) }, () => ({ range: { preMin: 20, preMax: 100, postCalls: 0, postBets: 0, betThisStreet: false } }));
     const used = new Set([...heroCards, ...board].map(c => c.str));
     const rem = FULL_DECK.filter(c => !used.has(c.str));
     const needBoard = 5 - board.length;
-    const oppCount = Math.max(1, numOpp);
+    const oppCount = Math.max(1, villains.length);
+
+    // Precompute all live 2-card combos & shared preflop/postflop evals once (~1-3ms)
+    const pairs = [];
+    for (let i = 0; i < rem.length; i++) {
+      for (let j = i + 1; j < rem.length; j++) {
+        const c1 = rem[i], c2 = rem[j];
+        const preSc = preflopStrengthScore(c1, c2);
+        const postEv = board.length >= 3 ? evaluateFlopHand(c1, c2, board) : null;
+        const missed = board.length === 5 ? hadMissedRiverDraw(c1, c2, board) : false;
+        pairs.push({ i, j, c1, c2, preSc, postEv, missed });
+      }
+    }
+
+    // EXACT deterministic enumeration on Heads-Up River (all ~990 combos, zero Monte Carlo jitter!)
+    if (board.length === 5 && oppCount === 1) {
+      const heroScore = evalBestHand([...heroCards, ...board]).score;
+      const v = villains[0];
+      let wWin = 0, wTot = 0;
+      for (const pr of pairs) {
+        const w = villainComboWeight(v, pr.c1, pr.c2, board, pr.preSc, pr.postEv, pr.missed);
+        const oppScore = evalBestHand([pr.c1, pr.c2, ...board]).score;
+        wTot += w;
+        if (heroScore > oppScore) wWin += w;
+        else if (heroScore === oppScore) wWin += w * 0.5;
+      }
+      return wTot > 0 ? Math.round((wWin / wTot) * 100) : 50;
+    }
+
+    // Build per-villain cumulative range distributions (CDF) for fast O(log N) range sampling
+    const cdfs = villains.map(v => {
+      const arr = new Float64Array(pairs.length);
+      let acc = 0;
+      for (let k = 0; k < pairs.length; k++) {
+        const pr = pairs[k];
+        acc += villainComboWeight(v, pr.c1, pr.c2, board, pr.preSc, pr.postEv, pr.missed);
+        arr[k] = acc;
+      }
+      return { arr, total: acc };
+    });
+
+    const samplePairIdx = (cdf, rng) => {
+      const target = rng() * cdf.total;
+      let lo = 0, hi = cdf.arr.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (cdf.arr[mid] < target) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+
+    // Deterministic seed from exact game state so equity never jitters on identical states
+    const sig = heroCards.map(c => c.str).join('') + '|' + board.map(c => c.str).join('') + '|' +
+      villains.map(v => {
+        const r = v.range || {};
+        return `${r.preMin||0},${r.preMax||100},${r.postCalls||0},${r.postBets||0},${r.betThisStreet?1:0}`;
+      }).join(';');
+    const rng = makeSeededRng(sig);
+
     let wins = 0;
+    const deckIdxs = new Int32Array(rem.length);
+    for (let i = 0; i < rem.length; i++) deckIdxs[i] = i;
 
     for (let t = 0; t < trials; t++) {
-      // Partial Fisher-Yates for only the cards needed (super fast!)
-      const needTotal = needBoard + oppCount * 2;
-      for (let i = 0; i < needTotal; i++) {
-        const j = i + Math.floor(Math.random() * (rem.length - i));
-        const tmp = rem[i]; rem[i] = rem[j]; rem[j] = tmp;
+      const taken = new Uint8Array(rem.length);
+      const chosenOpps = [];
+      for (let o = 0; o < oppCount; o++) {
+        let picked = null;
+        for (let tries = 0; tries < 10; tries++) {
+          const pr = pairs[samplePairIdx(cdfs[o], rng)];
+          if (!taken[pr.i] && !taken[pr.j]) {
+            taken[pr.i] = 1; taken[pr.j] = 1;
+            picked = pr;
+            break;
+          }
+        }
+        if (!picked) {
+          for (let k = 0; k < pairs.length; k++) {
+            const pr = pairs[k];
+            if (!taken[pr.i] && !taken[pr.j]) {
+              taken[pr.i] = 1; taken[pr.j] = 1;
+              picked = pr;
+              break;
+            }
+          }
+        }
+        if (picked) chosenOpps.push(picked);
       }
-      const fullBoard = board.length === 5 ? board : [...board, ...rem.slice(0, needBoard)];
+
+      let fullBoard = board;
+      if (needBoard > 0) {
+        const avail = [];
+        for (let i = 0; i < rem.length; i++) if (!taken[i]) avail.push(rem[i]);
+        const drawn = [];
+        for (let k = 0; k < needBoard; k++) {
+          const j = k + Math.floor(rng() * (avail.length - k));
+          const tmp = avail[k]; avail[k] = avail[j]; avail[j] = tmp;
+          drawn.push(avail[k]);
+        }
+        fullBoard = [...board, ...drawn];
+      }
+
       const heroScore = evalBestHand([...heroCards, ...fullBoard]).score;
       let bestOpp = -1;
-      let tieCount = 0;
-      for (let o = 0; o < oppCount; o++) {
-        const idx = needBoard + o * 2;
-        const sc = evalBestHand([rem[idx], rem[idx + 1], ...fullBoard]).score;
+      for (const op of chosenOpps) {
+        const sc = evalBestHand([op.c1, op.c2, ...fullBoard]).score;
         if (sc > bestOpp) bestOpp = sc;
       }
       if (heroScore > bestOpp) wins += 1;
@@ -3763,11 +3939,16 @@
     sim.winnerIdxs = [];
     sim.log = [];
 
+    sim.streetRaises = 0;
     sim.seats = posList.map((pos, idx) => {
       const isHero = idx === sim.heroSeatIdx;
       const cards = [sim.deck.pop(), sim.deck.pop()].sort((a, b) => a.r - b.r);
       const stack = isHero ? sim.heroStack : +(85 + Math.random() * 45).toFixed(1);
-      return { idx, pos, isHero, cards, stack, committed: 0, streetBet: 0, folded: false, allIn: false, lastAct: 'Wait' };
+      return {
+        idx, pos, isHero, cards, stack, committed: 0, streetBet: 0,
+        folded: false, allIn: false, actedThisStreet: false, lastAct: 'Wait',
+        range: { preMin: 25, preMax: 100, postCalls: 0, postBets: 0, betThisStreet: false }
+      };
     });
 
     // Post SB (0.5) & BB (1.0)
@@ -3777,8 +3958,8 @@
     postChips(bb, 1.0, '1.0');
     pushLog(`Hand #${sim.handCount} · ${state.tableSize === '9max' ? '9-Max' : '6-Max'} · You are in ${sim.seats[sim.heroSeatIdx].pos}`, 'street');
 
-    // Run preflop bots BEFORE Hero
-    runPreflopBeforeHero();
+    // Run preflop in strict clockwise order starting from UTG (seat 0)
+    runBettingLoop(0);
   }
 
   function postChips(p, amt, lbl) {
@@ -3792,52 +3973,164 @@
     if (lbl) p.lastAct = lbl;
   }
 
-  function runPreflopBeforeHero() {
+  function executeVillainTurn(p, raisesThisStreet) {
     const loose = sim.style === 'home';
+    const street = sim.street;
     const n = sim.seats.length;
-    for (let i = 0; i < sim.heroSeatIdx; i++) {
-      const p = sim.seats[i];
+    const toCall = +(Math.max(0, sim.currentBet - p.streetBet)).toFixed(1);
+
+    if (street === 0) {
       const str = preflopStrengthScore(p.cards[0], p.cards[1]);
-      const seatsBehind = n - 1 - i;
+      const seatsBehind = Math.max(0, n - 1 - p.idx);
       const openThresh = (loose ? 58 : 66) + seatsBehind * 1.4;
       const limpThresh = loose ? (43 + seatsBehind * 0.9) : 999;
 
+      if (toCall === 0) {
+        // BB free option vs limpers
+        if (str >= 74 && raisesThisStreet < 2 && Math.random() < 0.65) {
+          const rSz = 3.5;
+          postChips(p, rSz - p.streetBet, `Raise ${rSz}`);
+          sim.currentBet = p.streetBet;
+          p.range.preMin = Math.max(p.range.preMin, 68);
+          pushLog(`${p.pos} raises to ${p.streetBet.toFixed(1)}bb`);
+          return true;
+        }
+        p.lastAct = 'Check';
+        p.range.preMax = Math.min(p.range.preMax, 76);
+        pushLog(`${p.pos} checks`);
+        return false;
+      }
+
       if (sim.currentBet <= 1.0) {
-        if (str >= openThresh) {
+        if (str >= openThresh && raisesThisStreet < 2) {
           const openSz = loose ? 3.0 : 2.5;
           postChips(p, openSz - p.streetBet, `Open ${openSz}`);
-          sim.currentBet = openSz;
-          pushLog(`${p.pos} raises to ${openSz.toFixed(1)}bb`);
-        } else if (str >= limpThresh && Math.random() < 0.72) {
-          postChips(p, 1.0 - p.streetBet, 'Limp');
-          pushLog(`${p.pos} limps 1.0bb`);
-        } else {
-          p.folded = true; p.lastAct = 'Fold';
+          sim.currentBet = p.streetBet;
+          p.range.preMin = Math.max(p.range.preMin, Math.round(openThresh - 4));
+          pushLog(`${p.pos} raises to ${p.streetBet.toFixed(1)}bb`);
+          return true;
         }
-      } else {
-        // Facing an open raise
-        const toCall = sim.currentBet - p.streetBet;
-        if (str >= (loose ? 86 : 82) && Math.random() < 0.7) {
-          const rSz = +(sim.currentBet * 3).toFixed(1);
-          postChips(p, rSz - p.streetBet, `3-Bet ${rSz}`);
-          sim.currentBet = rSz;
-          pushLog(`${p.pos} 3-bets to ${rSz}bb`);
-        } else if (str >= (loose ? 56 : 68) && toCall <= 4) {
-          postChips(p, toCall, 'Call');
-          pushLog(`${p.pos} calls ${toCall.toFixed(1)}bb`);
-        } else {
-          p.folded = true; p.lastAct = 'Fold';
+        if (str >= limpThresh && Math.random() < 0.72) {
+          postChips(p, toCall, 'Limp');
+          p.range.preMin = Math.max(p.range.preMin, Math.round(limpThresh - 5));
+          p.range.preMax = Math.min(p.range.preMax, Math.round(openThresh + 2));
+          pushLog(`${p.pos} limps 1.0bb`);
+          return false;
+        }
+        p.folded = true; p.lastAct = 'Fold';
+        return false;
+      }
+
+      // Facing a preflop raise
+      const threeBetThresh = loose ? 86 : 82;
+      if (str >= threeBetThresh && raisesThisStreet < 2 && sim.currentBet < 8 && Math.random() < 0.65) {
+        const rSz = Math.min(p.stack + p.streetBet, +(sim.currentBet * 3).toFixed(1));
+        postChips(p, rSz - p.streetBet, `3-Bet ${rSz}`);
+        sim.currentBet = p.streetBet;
+        p.range.preMin = Math.max(p.range.preMin, threeBetThresh - 6);
+        p.range.preMax = 100;
+        pushLog(`${p.pos} 3-bets to ${p.streetBet.toFixed(1)}bb`);
+        return true;
+      }
+      const callThresh = loose ? (toCall <= 4 ? 52 : 68) : (toCall <= 4 ? 64 : 76);
+      if (str >= callThresh) {
+        postChips(p, toCall, 'Call');
+        p.range.preMin = Math.max(p.range.preMin, callThresh - 4);
+        p.range.preMax = Math.min(p.range.preMax, threeBetThresh + 2);
+        pushLog(`${p.pos} calls ${toCall.toFixed(1)}bb`);
+        return false;
+      }
+      p.folded = true; p.lastAct = 'Fold';
+      return false;
+    }
+
+    // Postflop bot turn
+    const evalRes = evaluateFlopHand(p.cards[0], p.cards[1], sim.board);
+    const sVal = evalRes.strength + (Math.random() * 12 - 6);
+    if (toCall === 0) {
+      const multiway = activePlayers().length > 2;
+      const betThresh = multiway ? 68 : 60;
+      const bluffRate = multiway ? 0.06 : (loose ? 0.14 : 0.22);
+      if (sVal >= betThresh || (sVal <= 28 && Math.random() < bluffRate)) {
+        const pct = sVal >= 78 ? 0.66 : (sVal >= 68 ? 0.50 : 0.40);
+        const bSz = Math.min(p.stack, Math.max(1.0, +(sim.pot * pct).toFixed(1)));
+        postChips(p, bSz, `Bet ${bSz}`);
+        sim.currentBet = p.streetBet;
+        p.range.postBets++;
+        p.range.betThisStreet = true;
+        pushLog(`${p.pos} bets ${bSz}bb`);
+        return true;
+      }
+      p.lastAct = 'Chk';
+      pushLog(`${p.pos} checks`);
+      return false;
+    }
+
+    const potFrac = toCall / Math.max(1, sim.pot - toCall);
+    const needStr = (loose ? 36 : 44) + Math.min(34, potFrac * 26);
+    if (sVal >= 86 && p.stack > toCall * 2.2 && raisesThisStreet < 2 && Math.random() < 0.5) {
+      const rSz = Math.min(p.stack + p.streetBet, +(sim.currentBet * 2.6).toFixed(1));
+      postChips(p, rSz - p.streetBet, `Raise ${rSz}`);
+      sim.currentBet = p.streetBet;
+      p.range.postBets++;
+      p.range.betThisStreet = true;
+      pushLog(`${p.pos} raises to ${p.streetBet.toFixed(1)}bb`);
+      return true;
+    }
+    if (sVal >= needStr) {
+      postChips(p, toCall, 'Call');
+      p.range.postCalls++;
+      pushLog(`${p.pos} calls ${toCall.toFixed(1)}bb`);
+      return false;
+    }
+    p.folded = true; p.lastAct = 'Fold';
+    pushLog(`${p.pos} folds`);
+    return false;
+  }
+
+  function runBettingLoop(startIdx) {
+    const n = sim.seats.length;
+    let cursor = ((startIdx % n) + n) % n;
+    let steps = 0;
+
+    while (steps++ < n * 6) {
+      const alive = activePlayers();
+      if (alive.length === 1) {
+        const solo = alive[0];
+        const msg = solo.isHero
+          ? (sim.street === 0 && solo.pos === 'BB' && sim.pot <= 1.5 ? 'Everyone folded to you in the Big Blind — you take the pot!' : 'All opponents folded — you win the pot!')
+          : `${solo.pos} wins the pot.`;
+        finishFoldWin(solo, msg);
+        return;
+      }
+
+      const pending = sim.seats.filter(p => !p.folded && !p.allIn && (!p.actedThisStreet || p.streetBet < sim.currentBet));
+      if (pending.length === 0) {
+        advanceStreet();
+        return;
+      }
+
+      const p = sim.seats[cursor];
+      cursor = (cursor + 1) % n;
+      if (p.folded || p.allIn) continue;
+      if (p.actedThisStreet && p.streetBet >= sim.currentBet) continue;
+
+      if (p.isHero) {
+        prepareHeroTurn();
+        return;
+      }
+
+      const raised = executeVillainTurn(p, sim.streetRaises);
+      p.actedThisStreet = true;
+      if (raised) {
+        sim.streetRaises++;
+        for (const o of sim.seats) {
+          if (o.idx !== p.idx && !o.folded && !o.allIn) o.actedThisStreet = false;
         }
       }
     }
 
-    // If everyone folded to BB Hero, award blinds cleanly!
-    if (activePlayers().length === 1) {
-      finishFoldWin(activePlayers()[0], 'Everyone folded to you in the Big Blind — you take the pot!');
-      return;
-    }
-
-    prepareHeroTurn();
+    advanceStreet();
   }
 
   function prepareHeroTurn() {
@@ -3863,8 +4156,9 @@
 
   function computeSimCoach() {
     const hero = sim.seats[sim.heroSeatIdx];
-    const oppCnt = Math.max(1, activePlayers().length - 1);
-    const eq = estimateEquity(hero.cards, sim.board, oppCnt, 260);
+    const activeVillains = sim.seats.filter(p => !p.isHero && !p.folded);
+    const oppCnt = Math.max(1, activeVillains.length);
+    const eq = estimateEquity(hero.cards, sim.board, activeVillains, 300);
     const toCall = +(Math.max(0, sim.currentBet - hero.streetBet)).toFixed(1);
     const reqEq = toCall > 0 ? Math.round((toCall / (sim.pot + toCall)) * 100) : 0;
 
@@ -3919,37 +4213,49 @@
         }
       }
     } else {
-      // Postflop coaching using real Monte Carlo equity + pot odds!
+      // Postflop coaching using deterministic range-weighted equity + pot odds!
       if (toCall === 0) {
-        if (eq >= 64) {
-          const pct = sim.street === 3 ? 0.70 : 0.60;
-          recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * pct).toFixed(1));
-          recText = `Bet ${recSize}bb (~${Math.round(pct*100)}% pot)`;
-          reason = `${handDesc} has ~${eq}% equity vs ${oppCnt} opponent${oppCnt>1?'s':''} — bet for value & equity denial.`;
-        } else if (eq >= 46 && oppCnt === 1 && sim.street <= 2) {
+        if (sim.street === 3) {
+          // River: no cards left to come — pure value vs showdown bluff-catch!
+          if (eq >= 66) {
+            recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * 0.66).toFixed(1));
+            recText = `Value Bet ${recSize}bb (~66% pot)`;
+            reason = `${handDesc} has ~${eq}% equity vs villain's calling range — strong river value bet.`;
+          } else if (eq >= 56 && oppCnt === 1) {
+            recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * 0.35).toFixed(1));
+            recText = `Thin Value ${recSize}bb (~35% pot) or Check`;
+            reason = `${handDesc} (~${eq}% vs range) can target a small thin value bet or check back safely.`;
+          } else {
+            recAction = 'call'; recText = 'Check';
+            reason = `${handDesc} (~${eq}% vs villain's range) is best played as a check / bluff-catcher — betting folds out worse and gets called by better.`;
+          }
+        } else if (eq >= 64) {
+          recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * 0.60).toFixed(1));
+          recText = `Bet ${recSize}bb (~60% pot)`;
+          reason = `${handDesc} has ~${eq}% equity vs ${oppCnt} opponent range${oppCnt>1?'s':''} — bet for value & equity denial.`;
+        } else if (eq >= 48 && oppCnt === 1) {
           recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * 0.33).toFixed(1));
           recText = `Bet Small ${recSize}bb (33% pot) or Check`;
-          reason = `Solid ~${eq}% equity heads-up — a small 33% bet extracts thin value cleanly.`;
-        } else if (flopInfo && (flopInfo.draw === 'comboDraw' || flopInfo.draw === 'nutFD' || flopInfo.draw === 'oesd') && sim.street <= 2) {
+          reason = `Solid ~${eq}% equity vs villain's range heads-up — a small 33% bet extracts thin value cleanly.`;
+        } else if (flopInfo && (flopInfo.draw === 'comboDraw' || flopInfo.draw === 'nutFD' || flopInfo.draw === 'oesd')) {
           recAction = 'bet'; recSize = Math.max(1.0, +(sim.pot * 0.60).toFixed(1));
           recText = `Semi-Bluff ${recSize}bb (60% pot)`;
-          reason = `Strong draw (~${eq}% equity) — betting wins folds now AND has great equity when called.`;
+          reason = `Strong draw (~${eq}% equity vs range) — betting wins folds now AND has great equity when called.`;
         } else {
           recAction = 'call'; recText = 'Check';
-          const endPhrase = sim.street === 3 ? 'take a free showdown' : 'take a free card / pot control';
-          reason = `${handDesc} (~${eq}% equity vs ${oppCnt}) prefers checking — ${endPhrase}.`;
+          reason = `${handDesc} (~${eq}% equity vs ${oppCnt} range${oppCnt>1?'s':''}) prefers checking — take a free card / pot control.`;
         }
       } else {
         if (eq >= 74 && toCall < hero.stack * 0.7) {
           recAction = 'bet'; recSize = Math.min(hero.stack + hero.streetBet, +(sim.currentBet * 3).toFixed(1));
           recText = `Raise to ${recSize}bb`;
-          reason = `Crushing equity (~${eq}%) with ${handDesc} — raise now to build the pot for max value!`;
+          reason = `Crushing equity (~${eq}% vs range) with ${handDesc} — raise now to build the pot for max value!`;
         } else if (eq >= reqEq + 2) {
           recAction = 'call'; recText = `Call ${toCall}bb`;
-          reason = `Pot odds need ${reqEq}% equity and your ${handDesc} has ~${eq}% — clear +EV call.`;
+          reason = `Pot odds need ${reqEq}% equity and your ${handDesc} has ~${eq}% vs villain's betting range — +EV call.`;
         } else {
           recAction = 'fold'; recText = 'Fold';
-          reason = `Calling ${toCall}bb needs ${reqEq}% equity, but your ${handDesc} only has ~${eq}% — disciplined fold.`;
+          reason = `Calling ${toCall}bb needs ${reqEq}% equity, but your ${handDesc} only has ~${eq}% vs villain's range — disciplined fold.`;
         }
       }
     }
@@ -4000,128 +4306,33 @@
       const targetTotal = sim.sliderVal;
       const addAmt = Math.max(toCall, +(targetTotal - hero.streetBet).toFixed(1));
       const wasRaise = sim.currentBet > 0;
+      const prevCurBet = sim.currentBet;
       postChips(hero, addAmt, hero.allIn ? 'All-In' : (wasRaise ? `Raise ${+(hero.streetBet).toFixed(1)}` : `Bet ${+(hero.streetBet).toFixed(1)}`));
-      if (hero.streetBet > sim.currentBet) sim.currentBet = hero.streetBet;
+      if (hero.streetBet > prevCurBet) {
+        sim.currentBet = hero.streetBet;
+        sim.streetRaises++;
+        for (const o of sim.seats) {
+          if (o.idx !== hero.idx && !o.folded && !o.allIn) o.actedThisStreet = false;
+        }
+      }
       pushLog(`You ${wasRaise ? 'raised' : 'bet'} to ${hero.streetBet.toFixed(1)}bb (${gradeTag})`, gradeCls);
     }
 
+    hero.actedThisStreet = true;
     sim.heroTurn = false;
-    runVillainsAfterHero();
-  }
-
-  function runVillainsAfterHero() {
-    const loose = sim.style === 'home';
-    const street = sim.street;
-    const hero = sim.seats[sim.heroSeatIdx];
-
-    // Loop villain responses until every remaining villain has matched currentBet or Hero needs to act
-    let roundGuard = 0;
-    while (roundGuard++ < 4) {
-      const order = [];
-      for (let k = 1; k < sim.seats.length; k++) {
-        const p = sim.seats[(sim.heroSeatIdx + k) % sim.seats.length];
-        if (p.folded || p.allIn) continue;
-        const needsToAct = p.streetBet < sim.currentBet ||
-          (street === 0 && p.lastAct === 'Wait') ||
-          (street > 0 && p.lastAct === 'In');
-        if (needsToAct) order.push(p);
-      }
-      if (!order.length) break;
-
-      for (const p of order) {
-        if (activePlayers().length <= 1) break;
-        const toCall = +(Math.max(0, sim.currentBet - p.streetBet)).toFixed(1);
-        if (street === 0) {
-          const str = preflopStrengthScore(p.cards[0], p.cards[1]);
-          if (toCall === 0) {
-            if (str >= 76 && Math.random() < 0.65) {
-              const rSz = 3.5;
-              postChips(p, rSz - p.streetBet, `Raise ${rSz}`);
-              sim.currentBet = rSz;
-              pushLog(`${p.pos} raises to ${rSz}bb`);
-            } else {
-              p.lastAct = 'Check';
-            }
-          } else if (sim.currentBet <= 1.0) {
-            if (str >= (loose ? 62 : 68)) {
-              const rSz = 3.5;
-              postChips(p, rSz - p.streetBet, `Raise ${rSz}`);
-              sim.currentBet = rSz;
-              pushLog(`${p.pos} raises to ${rSz}bb`);
-            } else if (str >= (loose ? 42 : 70)) {
-              postChips(p, toCall, 'Limp');
-              pushLog(`${p.pos} limps`);
-            } else {
-              p.folded = true; p.lastAct = 'Fold';
-            }
-          } else {
-            const callThresh = loose ? (toCall <= 4 ? 50 : 68) : (toCall <= 4 ? 62 : 76);
-            if (str >= callThresh) {
-              postChips(p, toCall, 'Call');
-              pushLog(`${p.pos} calls ${toCall}bb`);
-            } else {
-              p.folded = true; p.lastAct = 'Fold';
-            }
-          }
-        } else {
-          // Postflop bot response using real hand evaluation (bots behind Hero CAN bet when checked to!)
-          const evalRes = evaluateFlopHand(p.cards[0], p.cards[1], sim.board);
-          const sVal = evalRes.strength + (Math.random() * 12 - 6);
-          if (toCall === 0) {
-            const betThresh = activePlayers().length > 2 ? 68 : 60;
-            const bluffRate = activePlayers().length > 2 ? 0.06 : (loose ? 0.14 : 0.22);
-            if (sVal >= betThresh || (sVal <= 28 && Math.random() < bluffRate)) {
-              const pct = sVal >= 78 ? 0.66 : (sVal >= 68 ? 0.50 : 0.40);
-              const bSz = Math.min(p.stack, Math.max(1.0, +(sim.pot * pct).toFixed(1)));
-              postChips(p, bSz, `Bet ${bSz}`);
-              sim.currentBet = p.streetBet;
-              pushLog(`${p.pos} bets ${bSz}bb`);
-            } else {
-              p.lastAct = 'Chk';
-              pushLog(`${p.pos} checks`);
-            }
-          } else {
-            const potFrac = toCall / Math.max(1, sim.pot - toCall);
-            const needStr = (loose ? 34 : 42) + Math.min(34, potFrac * 26);
-            if (sVal >= 86 && p.stack > toCall * 2.2 && roundGuard === 1 && Math.random() < 0.55) {
-              const rSz = Math.min(p.stack + p.streetBet, +(sim.currentBet * 2.6).toFixed(1));
-              postChips(p, rSz - p.streetBet, `Raise ${rSz}`);
-              sim.currentBet = p.streetBet;
-              pushLog(`${p.pos} raises to ${rSz}bb`);
-            } else if (sVal >= needStr) {
-              postChips(p, toCall, 'Call');
-              pushLog(`${p.pos} calls ${toCall}bb`);
-            } else {
-              p.folded = true; p.lastAct = 'Fold';
-              pushLog(`${p.pos} folds`);
-            }
-          }
-        }
-      }
-
-      const aliveNow = activePlayers();
-      if (aliveNow.length === 1) {
-        finishFoldWin(aliveNow[0], aliveNow[0].isHero ? 'All opponents folded — you win the pot!' : `${aliveNow[0].pos} wins the pot.`);
-        return;
-      }
-
-      // If a bot bet/raised and Hero still owes chips, pause and give Hero another turn!
-      if (!hero.folded && !hero.allIn && hero.streetBet < sim.currentBet) {
-        prepareHeroTurn();
-        return;
-      }
-    }
-
-    advanceStreet();
+    runBettingLoop((sim.heroSeatIdx + 1) % sim.seats.length);
   }
 
   function advanceStreet() {
-    // Reset street bets
+    // Reset street bets & action flags
     for (const p of sim.seats) {
       p.streetBet = 0;
+      p.actedThisStreet = false;
+      if (p.range) p.range.betThisStreet = false;
       if (!p.folded && !p.allIn) p.lastAct = 'In';
     }
     sim.currentBet = 0;
+    sim.streetRaises = 0;
 
     if (sim.street >= 3) {
       resolveShowdown();
@@ -4151,44 +4362,8 @@
       return;
     }
 
-    // Postflop acting order starts from SB (n-2), BB (n-1), UTG (0)...
-    const n = sim.seats.length;
-    const postOrder = [];
-    for (let k = 0; k < n; k++) postOrder.push(sim.seats[(n - 2 + k) % n]);
-
-    const loose = sim.style === 'home';
-    for (const p of postOrder) {
-      if (p.folded || p.allIn) continue;
-      if (p.isHero) {
-        prepareHeroTurn();
-        return;
-      }
-      // Villain acts before Hero on this street
-      const ev = evaluateFlopHand(p.cards[0], p.cards[1], sim.board);
-      const sVal = ev.strength;
-      if (sim.currentBet === 0) {
-        if (sVal >= 66 || (sVal <= 28 && Math.random() < (loose ? 0.14 : 0.22))) {
-          const pct = sVal >= 76 ? 0.66 : 0.40;
-          const bSz = Math.min(p.stack, Math.max(1.0, +(sim.pot * pct).toFixed(1)));
-          postChips(p, bSz, `Bet ${bSz}`);
-          sim.currentBet = p.streetBet;
-          pushLog(`${p.pos} bets ${bSz}bb`);
-        } else {
-          p.lastAct = 'Chk';
-          pushLog(`${p.pos} checks`);
-        }
-      } else {
-        const toCall = +(sim.currentBet - p.streetBet).toFixed(1);
-        if (sVal >= (loose ? 42 : 48)) {
-          postChips(p, toCall, 'Call');
-          pushLog(`${p.pos} calls ${toCall}bb`);
-        } else {
-          p.folded = true; p.lastAct = 'Fold';
-          pushLog(`${p.pos} folds`);
-        }
-      }
-    }
-    prepareHeroTurn();
+    // Postflop strict clockwise acting order starting from SB (n - 2)
+    runBettingLoop(sim.seats.length - 2);
   }
 
   function finishFoldWin(winner, msg) {
@@ -4357,12 +4532,12 @@
 
     // Coach Box & Log
     const coach = sim.lastCoach;
-    $('playEqBadge').textContent = coach && sim.coachShown ? `Equity: ${coach.eq}%` : 'Equity: Tap Coach';
+    $('playEqBadge').textContent = coach && sim.coachShown ? `vs Range: ${coach.eq}%` : 'Equity: Tap Coach';
     const cBox = $('playCoachBox');
     if (coach && sim.coachShown && !sim.handOver) {
       cBox.classList.remove('hidden');
       $('playCoachTitle').textContent = `Coach: ${coach.recText}`;
-      $('playCoachEq').textContent = `Win/Tie: ${coach.eq}%${coach.reqEq ? ` (Need ${coach.reqEq}%)` : ''}`;
+      $('playCoachEq').textContent = `vs Range: ${coach.eq}%${coach.reqEq ? ` (Need ${coach.reqEq}%)` : ''}`;
       $('playEqFill').style.width = coach.eq + '%';
       $('playCoachAdvice').textContent = coach.reason;
     } else {
