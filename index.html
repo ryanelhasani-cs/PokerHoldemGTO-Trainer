@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181b'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%2322c55e'%3E%E2%99%A0%3C/text%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181b'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%2322c55e'%3E%E2%99%A0%3C/text%3E%3C/svg%3E" />
+<link rel="manifest" href="./manifest.json" />
 <title>Hold'em GTO Range & Sizing Trainer</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -1589,11 +1590,6 @@
     .kbd-hint { display: none; }
   }
 </style>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Hold'em GTO" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
 </head>
 <body>
 <div class="app" id="app">
@@ -1880,7 +1876,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.2 · Hold'em GTO Trainer (Heuristic Model)</div>
+  <div class="version-foot" id="versionFoot">v2.3 · Hold'em GTO Trainer (Solver-Calibrated)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -2015,13 +2011,13 @@
       labels: { big: 'Raise 3.0bb', call: 'Limp 1bb', fold: 'Fold' },
       posActions: { SB: '0.5', BB: '1.0' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['77+', { big: 100 }], ['66', { big: 45 }],
-        ['ATs+', { big: 100 }], ['A5s', { big: 65 }], ['A4s', { big: 35 }],
-        ['KJs+', { big: 100 }], ['KTs', { big: 65 }],
-        ['QJs', { big: 100 }], ['QTs', { big: 55 }], ['JTs', { big: 100 }], ['T9s', { big: 45 }],
-        ['AQo+', { big: 100 }], ['AJo', { big: 35 }], ['KQo', { big: 60 }]
+        ['66+', { big: 100 }], ['55', { big: 35 }],
+        ['ATs+', { big: 100 }], ['A9s', { big: 45 }], ['A5s', { big: 85 }], ['A4s', { big: 55 }],
+        ['KTs+', { big: 100 }],
+        ['QTs+', { big: 100 }], ['JTs', { big: 100 }], ['T9s', { big: 60 }], ['98s', { big: 30 }],
+        ['AQo+', { big: 100 }], ['AJo', { big: 55 }], ['KQo', { big: 80 }]
       ]),
-      note: 'In 9-max UTG with 8 players still to act, play tight (~10%). Hands like ATo, KJo, and 55 lose money here. Open 2.5–3.0bb (3bb works great in live home games) — never limp first in.'
+      note: 'In 9-max UTG with 8 players still to act, play tight (~11%). Hands like ATo, KJo, and 44 lose money here. Open 2.5–3.0bb (3bb works great in live home games) — never limp first in.'
     },
     {
       id: 'ep_9_open',
@@ -2060,14 +2056,14 @@
       labels: { big: 'Raise 2.5–3bb', call: 'Limp 1bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', SB: '0.5', BB: '1.0' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['66+', { big: 100 }], ['55', { big: 55 }], ['44', { big: 20 }],
-        ['ATs+', { big: 100 }], ['A9s', { big: 45 }], ['A8s', { big: 25 }], ['A5s', { big: 85 }], ['A4s', { big: 65 }], ['A3s', { big: 30 }],
-        ['KTs+', { big: 100 }], ['K9s', { big: 35 }],
-        ['QTs+', { big: 100 }], ['JTs', { big: 100 }], ['J9s', { big: 25 }],
-        ['T9s', { big: 75 }], ['98s', { big: 45 }], ['87s', { big: 25 }],
-        ['AJo+', { big: 100 }], ['ATo', { big: 35 }], ['KQo', { big: 100 }], ['KJo', { big: 30 }]
+        ['55+', { big: 100 }], ['44', { big: 55 }], ['33', { big: 35 }], ['22', { big: 25 }],
+        ['A9s+', { big: 100 }], ['A8s', { big: 75 }], ['A7s', { big: 55 }], ['A6s', { big: 45 }], ['A5s-A3s', { big: 100 }], ['A2s', { big: 70 }],
+        ['K9s+', { big: 100 }], ['K8s', { big: 45 }],
+        ['Q9s+', { big: 100 }], ['J9s+', { big: 100 }],
+        ['T9s', { big: 100 }], ['98s', { big: 80 }], ['87s', { big: 60 }], ['76s', { big: 45 }], ['65s', { big: 35 }],
+        ['ATo+', { big: 100 }], ['KQo', { big: 100 }], ['KJo', { big: 85 }], ['QJo', { big: 45 }]
       ]),
-      note: 'With 5 players left (Lojack in 9-max = UTG in 6-max), open ~13–15% of hands for 2.5–3.0bb. Avoid open-limping — it surrenders fold equity and lets blinds see free flops.'
+      note: 'With 5 players left (Lojack in 9-max = UTG in 6-max), open ~16–17% of hands for 2.5–3.0bb. Avoid open-limping — it surrenders fold equity and lets blinds see free flops.'
     },
     {
       id: 'hj_open',
@@ -2084,12 +2080,12 @@
       labels: { big: 'Raise 2.5–3bb', call: 'Limp 1bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', SB: '0.5', BB: '1.0' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['55+', { big: 100 }], ['44', { big: 65 }], ['33', { big: 35 }], ['22', { big: 20 }],
-        ['A2s+', { big: 100 }], ['A6s', { big: 75 }],
-        ['K9s+', { big: 100 }], ['K8s', { big: 40 }], ['K7s', { big: 25 }],
-        ['Q9s+', { big: 100 }], ['J9s+', { big: 100 }],
-        ['T9s', { big: 100 }], ['T8s', { big: 45 }], ['98s', { big: 100 }], ['87s', { big: 80 }], ['76s', { big: 65 }], ['65s', { big: 50 }],
-        ['ATo+', { big: 100 }], ['KJo+', { big: 100 }], ['KTo', { big: 40 }], ['QJo', { big: 75 }]
+        ['55+', { big: 100 }], ['44', { big: 75 }], ['33', { big: 50 }], ['22', { big: 35 }],
+        ['A2s+', { big: 100 }],
+        ['K8s+', { big: 100 }], ['K7s', { big: 55 }], ['K6s', { big: 35 }],
+        ['Q9s+', { big: 100 }], ['Q8s', { big: 40 }], ['J9s+', { big: 100 }],
+        ['T9s', { big: 100 }], ['T8s', { big: 65 }], ['98s', { big: 100 }], ['87s', { big: 85 }], ['76s', { big: 75 }], ['65s', { big: 60 }], ['54s', { big: 40 }],
+        ['ATo+', { big: 100 }], ['KJo+', { big: 100 }], ['KTo', { big: 65 }], ['QJo', { big: 90 }], ['QTo', { big: 35 }]
       ]),
       note: 'From HJ (~22% open), you unlock all suited aces, suited broadways, and medium suited connectors. Raising 2.5–3bb steals blinds cleanly and builds pots when called.'
     },
@@ -2280,12 +2276,18 @@
       labels: { big: '3-Bet 12bb', call: 'Call 2bb', fold: 'Fold' },
       posActions: { UTG: 'Open 3', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Fold', SB: 'Fold' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['QQ+', { big: 100 }], ['JJ', { big: 45, call: 55 }], ['TT-22', { call: 100 }],
-        ['AKs', { big: 100 }], ['AQs', { big: 45, call: 55 }], ['AJs-A6s', { call: 100 }], ['A5s-A4s', { big: 55, call: 45 }], ['A3s-A2s', { call: 85 }],
-        ['KQs', { big: 35, call: 65 }], ['KJs-K9s', { call: 100 }], ['K8s-K5s', { call: 45 }],
-        ['QJs-Q9s', { call: 100 }], ['JTs-J9s', { call: 100 }], ['T9s', { call: 100 }], ['T8s', { call: 55 }],
-        ['98s', { call: 100 }], ['87s', { call: 90 }], ['76s', { call: 85 }], ['65s', { big: 25, call: 65 }], ['54s', { big: 25, call: 55 }],
-        ['AKo', { big: 100 }], ['AQo', { big: 25, call: 75 }], ['AJo', { call: 65 }], ['KQo', { call: 80 }]
+        ['QQ+', { big: 100 }], ['JJ', { big: 55, call: 45 }], ['TT-22', { call: 100 }],
+        ['AKs', { big: 100 }], ['AQs', { big: 55, call: 45 }], ['AJs-A6s', { call: 100 }], ['A5s-A4s', { big: 60, call: 40 }], ['A3s-A2s', { call: 100 }],
+        ['KQs', { big: 45, call: 55 }], ['KJs-K8s', { call: 100 }], ['K7s-K4s', { call: 80 }], ['K3s-K2s', { call: 55 }],
+        ['QJs-Q8s', { call: 100 }], ['Q7s-Q5s', { call: 75 }],
+        ['JTs-J8s', { call: 100 }], ['J7s', { call: 65 }],
+        ['T9s-T8s', { call: 100 }], ['T7s', { call: 70 }],
+        ['98s', { call: 100 }], ['97s', { call: 85 }], ['87s', { call: 100 }], ['86s', { call: 75 }],
+        ['76s', { call: 100 }], ['75s', { call: 65 }], ['65s', { big: 30, call: 70 }], ['64s', { call: 55 }],
+        ['54s', { big: 30, call: 70 }], ['53s', { call: 45 }], ['43s', { call: 40 }],
+        ['AKo', { big: 100 }], ['AQo', { big: 35, call: 65 }], ['AJo', { call: 100 }], ['ATo', { call: 85 }], ['A9o', { call: 40 }],
+        ['KQo', { call: 100 }], ['KJo', { call: 85 }], ['KTo', { call: 55 }],
+        ['QJo', { call: 80 }], ['QTo', { call: 50 }], ['JTo', { call: 65 }]
       ]),
       note: 'Compare this to BB vs BTN! Because 9-max UTG only opens ~11–12%, BB folds ~70% of hands — junky offsuit kings/queens and weak aces are heavily dominated. Keep 3-bets super tight (QQ+, AK, A5s) and size to 4x (~12bb OOP).'
     },
@@ -2303,15 +2305,15 @@
       labels: { big: '3-Bet 7.5bb', call: 'Call 2.5bb', fold: 'Fold' },
       posActions: { UTG: 'Open', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', SB: '0.5', BB: '1.0' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['QQ+', { big: 100 }], ['JJ', { big: 70, call: 30 }], ['TT', { big: 35, call: 65 }],
-        ['99-77', { call: 85 }], ['66', { call: 55 }], ['55', { call: 30 }],
-        ['AKs', { big: 100 }], ['AQs', { big: 80, call: 20 }], ['AJs', { big: 45, call: 55 }], ['ATs', { big: 25, call: 55 }],
-        ['A5s', { big: 75 }], ['A4s', { big: 45 }],
-        ['KQs', { big: 60, call: 40 }], ['KJs', { big: 30, call: 55 }], ['KTs', { call: 45 }],
-        ['QJs', { big: 25, call: 60 }], ['JTs', { big: 25, call: 60 }], ['T9s', { call: 50 }], ['98s', { call: 35 }],
-        ['AKo', { big: 100 }], ['AQo', { big: 55, call: 20 }]
+        ['QQ+', { big: 100 }], ['JJ', { big: 85, call: 15 }], ['TT', { big: 65, call: 35 }],
+        ['99', { big: 20, call: 45 }], ['88', { call: 40 }], ['77', { call: 30 }],
+        ['AQs+', { big: 100 }], ['AJs', { big: 85, call: 15 }], ['ATs', { big: 75, call: 10 }],
+        ['A5s', { big: 100 }], ['A4s', { big: 80 }],
+        ['KQs', { big: 90, call: 10 }], ['KJs', { big: 75, call: 15 }], ['KTs', { big: 55 }],
+        ['QJs', { big: 65, call: 15 }], ['QTs', { big: 35 }], ['JTs', { big: 60, call: 15 }], ['T9s', { big: 45 }], ['98s', { big: 25 }],
+        ['AKo', { big: 100 }], ['AQo', { big: 85 }], ['AJo', { big: 35 }], ['KQo', { big: 60 }]
       ]),
-      note: 'Against a strong UTG range, avoid calling dominated offsuit hands (AJo, KQo) that get crushed or squeezed by BTN/blinds. Use a tight ~7% 3-bet to 7.5bb (3x IP) anchored by premiums and A5s blockers.'
+      note: 'Against a strong UTG range, avoid calling dominated offsuit hands (AJo, KQo) that get crushed or squeezed by BTN/blinds. Use a tight ~8% 3-bet to 7.5bb (3x IP) anchored by premiums and A5s/A4s blockers.'
     },
     {
       id: 'btn_vs_co',
@@ -2327,16 +2329,19 @@
       labels: { big: '3-Bet 7.5bb', call: 'Call 2.5bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Open', SB: '0.5', BB: '1.0' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['QQ+', { big: 100 }], ['JJ', { big: 80, call: 20 }], ['TT', { big: 50, call: 50 }],
-        ['99-66', { call: 100 }], ['55', { call: 80 }], ['44-33', { call: 45 }], ['22', { call: 25 }],
-        ['AKs', { big: 100 }], ['AQs', { big: 85, call: 15 }], ['AJs', { big: 60, call: 40 }], ['ATs', { big: 35, call: 65 }],
-        ['A9s', { call: 65 }], ['A8s', { call: 40 }], ['A5s', { big: 80, call: 20 }], ['A4s', { big: 70, call: 15 }], ['A3s', { big: 40 }],
-        ['KQs', { big: 70, call: 30 }], ['KJs', { big: 45, call: 55 }], ['KTs', { big: 35, call: 65 }], ['K9s', { call: 45 }],
-        ['QJs', { big: 40, call: 60 }], ['QTs', { big: 25, call: 75 }], ['JTs', { big: 40, call: 60 }], ['T9s', { big: 35, call: 65 }],
-        ['98s', { big: 30, call: 60 }], ['87s', { big: 20, call: 60 }], ['76s', { call: 55 }], ['65s', { big: 25, call: 35 }],
-        ['AKo', { big: 100 }], ['AQo', { big: 65, call: 35 }], ['AJo', { big: 30, call: 45 }], ['KQo', { big: 45, call: 45 }]
+        ['JJ+', { big: 100 }], ['TT', { big: 75, call: 25 }], ['99', { big: 35, call: 65 }],
+        ['88-66', { call: 85 }], ['55', { call: 65 }], ['44', { call: 35 }],
+        ['AQs+', { big: 100 }], ['AJs', { big: 85, call: 15 }], ['ATs', { big: 75, call: 25 }],
+        ['A9s', { big: 40, call: 45 }], ['A8s', { big: 25, call: 35 }],
+        ['A5s', { big: 90, call: 10 }], ['A4s', { big: 85, call: 15 }], ['A3s', { big: 65 }],
+        ['KQs', { big: 90, call: 10 }], ['KJs', { big: 80, call: 20 }], ['KTs', { big: 70, call: 30 }], ['K9s', { big: 45, call: 35 }],
+        ['QJs', { big: 75, call: 25 }], ['QTs', { big: 60, call: 40 }], ['Q9s', { big: 35, call: 35 }],
+        ['JTs', { big: 70, call: 30 }], ['J9s', { big: 40, call: 35 }], ['T9s', { big: 60, call: 40 }],
+        ['98s', { big: 50, call: 40 }], ['87s', { big: 45, call: 40 }], ['76s', { big: 40, call: 40 }], ['65s', { big: 40, call: 30 }],
+        ['AKo', { big: 100 }], ['AQo', { big: 95, call: 5 }], ['AJo', { big: 80, call: 15 }], ['ATo', { big: 55 }],
+        ['KQo', { big: 85, call: 15 }], ['KJo', { big: 50 }]
       ]),
-      note: 'In position vs a CO 2.5bb open, 3-bet to ~3x (7.5bb). Because you have position postflop, you do not need a bloated 11bb size — 3x lets you mix suited wheel bluffs (A5s/A4s) profitably.'
+      note: 'In position vs a CO 2.5bb open, 3-bet ~11–12% to ~3x (7.5bb) and flat a compact ~5–6% range. Because you have position postflop, you do not need a bloated 11bb size — 3x lets you mix suited wheel bluffs (A5s/A4s) profitably.'
     },
     {
       id: 'bb_vs_btn',
@@ -2352,24 +2357,27 @@
       labels: { big: '3-Bet 11.5bb', call: 'Call 1.5bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Open', SB: 'Fold' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['JJ+', { big: 100 }], ['TT', { big: 60, call: 40 }], ['99', { big: 40, call: 60 }], ['88-22', { call: 100 }],
-        ['AKs', { big: 100 }], ['AQs', { big: 75, call: 25 }], ['AJs', { big: 65, call: 35 }], ['ATs', { big: 40, call: 60 }],
-        ['A9s-A6s', { call: 100 }], ['A5s-A4s', { big: 65, call: 35 }], ['A3s-A2s', { big: 45, call: 55 }],
-        ['KQs', { big: 85, call: 15 }], ['KJs', { big: 55, call: 45 }], ['KTs', { big: 35, call: 65 }],
+        ['JJ+', { big: 100 }], ['TT', { big: 70, call: 30 }], ['99', { big: 45, call: 55 }], ['88-22', { call: 100 }],
+        ['AKs', { big: 100 }], ['AQs', { big: 85, call: 15 }], ['AJs', { big: 70, call: 30 }], ['ATs', { big: 45, call: 55 }],
+        ['A9s-A6s', { call: 100 }], ['A5s-A4s', { big: 70, call: 30 }], ['A3s-A2s', { big: 50, call: 50 }],
+        ['KQs', { big: 90, call: 10 }], ['KJs', { big: 60, call: 40 }], ['KTs', { big: 40, call: 60 }],
         ['K9s-K6s', { call: 100 }], ['K5s-K4s', { big: 45, call: 55 }], ['K3s-K2s', { call: 100 }],
-        ['QJs', { big: 45, call: 55 }], ['QTs-Q7s', { call: 100 }], ['Q6s-Q5s', { big: 35, call: 65 }], ['Q4s-Q2s', { call: 90 }],
-        ['JTs', { big: 35, call: 65 }], ['J9s-J8s', { call: 100 }], ['J7s', { big: 35, call: 65 }], ['J6s-J4s', { call: 80 }],
-        ['T9s', { big: 30, call: 70 }], ['T8s', { call: 100 }], ['T7s', { big: 35, call: 65 }], ['T6s', { call: 85 }],
-        ['98s', { big: 25, call: 75 }], ['97s', { big: 35, call: 65 }], ['96s', { call: 85 }],
-        ['87s', { big: 35, call: 65 }], ['86s', { big: 35, call: 65 }], ['85s', { call: 75 }],
-        ['76s', { big: 40, call: 60 }], ['75s', { big: 25, call: 75 }], ['65s', { big: 40, call: 60 }], ['64s', { call: 75 }], ['54s', { big: 40, call: 60 }], ['53s', { call: 65 }], ['43s', { call: 55 }],
-        ['AKo', { big: 100 }], ['AQo', { big: 75, call: 25 }], ['AJo', { big: 40, call: 60 }], ['ATo', { big: 20, call: 80 }],
-        ['A9o-A7o', { call: 100 }], ['A6o-A2o', { call: 75 }],
-        ['KQo', { big: 45, call: 55 }], ['KJo', { big: 25, call: 75 }], ['KTo', { big: 25, call: 75 }], ['K9o-K8o', { call: 90 }], ['K7o', { call: 55 }],
-        ['QJo', { call: 100 }], ['QTo', { big: 20, call: 80 }], ['Q9o', { call: 95 }], ['Q8o', { call: 55 }],
-        ['JTo', { call: 100 }], ['J9o', { call: 95 }], ['J8o', { call: 45 }], ['T9o', { call: 100 }], ['T8o', { call: 55 }], ['98o', { call: 85 }], ['87o', { call: 50 }]
+        ['QJs', { big: 50, call: 50 }], ['QTs-Q7s', { call: 100 }], ['Q6s-Q5s', { big: 35, call: 65 }], ['Q4s-Q2s', { call: 100 }],
+        ['JTs', { big: 40, call: 60 }], ['J9s-J8s', { call: 100 }], ['J7s', { big: 35, call: 65 }], ['J6s-J2s', { call: 100 }],
+        ['T9s', { big: 35, call: 65 }], ['T8s', { call: 100 }], ['T7s', { big: 35, call: 65 }], ['T6s-T3s', { call: 100 }], ['T2s', { call: 80 }],
+        ['98s', { big: 30, call: 70 }], ['97s', { big: 35, call: 65 }], ['96s-94s', { call: 100 }], ['93s-92s', { call: 65 }],
+        ['87s', { big: 35, call: 65 }], ['86s', { big: 35, call: 65 }], ['85s-84s', { call: 100 }], ['83s', { call: 60 }],
+        ['76s', { big: 40, call: 60 }], ['75s', { big: 25, call: 75 }], ['74s-73s', { call: 85 }],
+        ['65s', { big: 40, call: 60 }], ['64s', { call: 100 }], ['63s', { call: 75 }],
+        ['54s', { big: 40, call: 60 }], ['53s', { call: 95 }], ['52s', { call: 65 }], ['43s', { call: 90 }], ['42s', { call: 55 }], ['32s', { call: 50 }],
+        ['AKo', { big: 100 }], ['AQo', { big: 85, call: 15 }], ['AJo', { big: 50, call: 50 }], ['ATo', { big: 25, call: 75 }],
+        ['A9o-A2o', { call: 100 }],
+        ['KQo', { big: 55, call: 45 }], ['KJo', { big: 30, call: 70 }], ['KTo', { big: 25, call: 75 }], ['K9o-K6o', { call: 100 }], ['K5o-K4o', { call: 70 }],
+        ['QJo', { call: 100 }], ['QTo', { big: 20, call: 80 }], ['Q9o-Q7o', { call: 100 }], ['Q6o', { call: 65 }],
+        ['JTo-J8o', { call: 100 }], ['J7o', { call: 65 }], ['T9o-T8o', { call: 100 }], ['T7o', { call: 65 }],
+        ['98o', { call: 100 }], ['97o', { call: 70 }], ['87o', { call: 95 }], ['86o', { call: 55 }], ['76o', { call: 85 }], ['65o', { call: 70 }], ['54o', { call: 55 }]
       ]),
-      note: 'You already have 1bb posted, so calling 1.5bb to win 5.5bb requires only 27% equity — defend super wide! When 3-betting OOP, go BIG (~11.5bb / 4.5x) so BTN cannot effortlessly call in position.'
+      note: 'You already have 1bb posted, so calling 1.5bb to win 5.5bb requires only 27% equity — defend ~58–60% total (call ~48% + 3-bet ~11%)! When 3-betting OOP, go BIG (~11.5bb / 4.5x) so BTN cannot effortlessly call in position.'
     },
     {
       id: 'bb_vs_sb',
@@ -2385,18 +2393,18 @@
       labels: { big: '3-Bet 9.0bb', call: 'Call 2.0bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Fold', SB: 'Open 3' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['99+', { big: 100 }], ['88-77', { big: 45, call: 55 }], ['66-22', { call: 100 }],
-        ['AJs+', { big: 100 }], ['ATs', { big: 65, call: 35 }], ['A9s-A6s', { call: 100 }], ['A5s-A2s', { big: 55, call: 45 }],
-        ['KJs+', { big: 90, call: 10 }], ['KTs', { big: 45, call: 55 }], ['K9s-K2s', { call: 100 }],
-        ['QJs', { big: 65, call: 35 }], ['QTs', { big: 35, call: 65 }], ['Q9s-Q2s', { call: 100 }],
-        ['JTs', { big: 45, call: 55 }], ['J9s-J4s', { call: 100 }], ['J3s-J2s', { call: 65 }],
-        ['T9s', { big: 40, call: 60 }], ['T8s-T5s', { call: 100 }], ['T4s-T2s', { call: 60 }],
-        ['98s-95s', { call: 100 }], ['87s-85s', { big: 30, call: 70 }], ['76s-54s', { big: 35, call: 65 }], ['75s-74s', { call: 85 }], ['64s-53s', { call: 85 }], ['43s', { call: 85 }],
-        ['AQo+', { big: 100 }], ['AJo', { big: 65, call: 35 }], ['ATo', { big: 35, call: 65 }], ['A9o-A2o', { call: 95 }],
-        ['KQo', { big: 70, call: 30 }], ['KJo', { big: 35, call: 65 }], ['KTo-K7o', { call: 95 }],
-        ['QJo-Q8o', { call: 95 }], ['JTo-J8o', { call: 95 }], ['T9o-T8o', { call: 90 }], ['98o', { call: 90 }], ['87o', { call: 70 }]
+        ['99+', { big: 100 }], ['88', { big: 75, call: 25 }], ['77', { big: 60, call: 40 }], ['66-22', { call: 100 }],
+        ['AJs+', { big: 100 }], ['ATs', { big: 90, call: 10 }], ['A9s', { big: 45, call: 55 }], ['A8s-A6s', { call: 100 }], ['A5s-A2s', { big: 75, call: 25 }],
+        ['KJs+', { big: 100 }], ['KTs', { big: 75, call: 25 }], ['K9s', { big: 40, call: 60 }], ['K8s-K6s', { call: 100 }], ['K5s-K4s', { big: 45, call: 55 }], ['K3s-K2s', { call: 100 }],
+        ['QJs', { big: 85, call: 15 }], ['QTs', { big: 55, call: 45 }], ['Q9s-Q2s', { call: 100 }],
+        ['JTs', { big: 65, call: 35 }], ['J9s-J4s', { call: 100 }], ['J3s-J2s', { call: 65 }],
+        ['T9s', { big: 55, call: 45 }], ['T8s-T5s', { call: 100 }], ['T4s-T2s', { call: 60 }],
+        ['98s', { big: 40, call: 60 }], ['97s-95s', { call: 100 }], ['87s-85s', { big: 45, call: 55 }], ['76s-54s', { big: 45, call: 55 }], ['75s-74s', { call: 85 }], ['64s-53s', { call: 85 }], ['43s', { call: 85 }],
+        ['AQo+', { big: 100 }], ['AJo', { big: 85, call: 15 }], ['ATo', { big: 60, call: 40 }], ['A9o-A7o', { call: 95 }], ['A6o-A5o', { big: 35, call: 65 }], ['A4o-A2o', { call: 95 }],
+        ['KQo', { big: 90, call: 10 }], ['KJo', { big: 65, call: 35 }], ['KTo', { big: 35, call: 65 }], ['K9o-K7o', { call: 95 }],
+        ['QJo', { big: 40, call: 60 }], ['QTo-Q8o', { call: 95 }], ['JTo-J8o', { call: 95 }], ['T9o-T8o', { call: 90 }], ['98o', { call: 90 }], ['87o', { call: 70 }]
       ]),
-      note: 'In BB vs SB you actually have POSITION postflop! Defend wide (~50% total), and use a crisp 3x IP 3-bet (~9.0bb) rather than an oversized 12bb OOP size.'
+      note: 'In BB vs SB you actually have POSITION postflop! Defend wide (~50% total: ~15% 3-bet + ~35% call), and use a crisp 3x IP 3-bet (~9.0bb) rather than an oversized 12bb OOP size.'
     },
     {
       id: 'sb_vs_btn',
@@ -2412,13 +2420,13 @@
       labels: { big: '3-Bet 11.0bb', call: 'Call (Rare)', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Open', BB: '1.0' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
-        ['77+', { big: 100 }], ['66', { big: 65 }], ['55', { big: 45 }],
-        ['A9s+', { big: 100 }], ['A8s', { big: 40 }], ['A5s', { big: 100 }], ['A4s', { big: 85 }], ['A3s', { big: 45 }],
-        ['K9s+', { big: 100 }], ['K8s', { big: 35 }],
-        ['Q9s+', { big: 100 }], ['J9s+', { big: 100 }], ['T9s', { big: 100 }], ['98s', { big: 70 }], ['87s', { big: 55 }], ['76s', { big: 40 }],
-        ['ATo+', { big: 100 }], ['KJo+', { big: 100 }], ['KTo', { big: 40 }], ['QJo', { big: 70 }]
+        ['77+', { big: 100 }], ['66', { big: 60 }], ['55', { big: 35 }],
+        ['A9s+', { big: 100 }], ['A8s', { big: 35 }], ['A5s', { big: 100 }], ['A4s', { big: 75 }], ['A3s', { big: 35 }],
+        ['K9s+', { big: 100 }], ['K8s', { big: 25 }],
+        ['Q9s+', { big: 100 }], ['J9s+', { big: 100 }], ['T9s', { big: 100 }], ['98s', { big: 60 }], ['87s', { big: 45 }], ['76s', { big: 30 }],
+        ['AJo+', { big: 100 }], ['ATo', { big: 65 }], ['KQo', { big: 100 }], ['KJo', { big: 65 }], ['QJo', { big: 45 }]
       ]),
-      note: 'From SB vs BTN with BB still behind ready to squeeze, calling bleeds EV. Play a linear ~16% 3-Bet or Fold strategy, sizing large (~11bb / 4.4x) to take it down preflop or lower SPR OOP.'
+      note: 'From SB vs BTN with BB still behind ready to squeeze, calling bleeds EV. Play a linear ~15% 3-Bet or Fold strategy, sizing large (~11bb / 4.4x) to take it down preflop or lower SPR OOP.'
     }
   ];
 
@@ -2442,6 +2450,7 @@
 
     const isPair = c1.r === c2.r;
     const hHi = Math.min(c1.r, c2.r);
+    const hLo = Math.max(c1.r, c2.r);
     const heroHits = (boardCounts[c1.r] ? 1 : 0) + (!isPair && boardCounts[c2.r] ? 1 : 0);
 
     const maxSuitCount = Math.max(...Object.values(suitCounts));
@@ -2453,6 +2462,17 @@
     const isNutFlushDraw = isFlushDraw && ((c1.s === flushSuit && c1.r === 0) || (c2.s === flushSuit && c2.r === 0) ||
       (board.some(b => b.s === flushSuit && b.r === 0) && ((c1.s === flushSuit && c1.r === 1) || (c2.s === flushSuit && c2.r === 1))));
     const isBackdoorFD = board.length === 3 && maxSuitCount === 3 && heroInFlushSuit === 2;
+
+    // Two-tone board flush-suit blocker (holding 1 card of a 2-tone flop's flush suit)
+    const boardSuitCounts = {};
+    for (const c of board) boardSuitCounts[c.s] = (boardSuitCounts[c.s] || 0) + 1;
+    const twoToneSuit = board.length === 3 ? Object.keys(boardSuitCounts).find(s => boardSuitCounts[s] === 2) : null;
+    const heroTwoToneCount = twoToneSuit ? ((c1.s === twoToneSuit ? 1 : 0) + (c2.s === twoToneSuit ? 1 : 0)) : 0;
+    const hasFlushBlocker = !!twoToneSuit && heroTwoToneCount === 1;
+    const hasNutFlushBlocker = hasFlushBlocker && ((c1.s === twoToneSuit && c1.r === 0) || (c2.s === twoToneSuit && c2.r === 0));
+    // Backdoor straight draw: connected/1-gap hole cards within 3 ranks of a board card
+    const hasBDSD = board.length === 3 && !isPair && (hLo - hHi <= 2) &&
+      board.some(b => Math.abs(b.r - hHi) <= 3 && Math.abs(b.r - hLo) <= 3);
 
     const highestStraightIn = arr => {
       let best = 0;
@@ -2558,97 +2578,305 @@
       ? drawSuffix.replace(' + ', '')
       : label + drawSuffix;
 
-    return { made, draw, label: niceLabel, strength };
+    const kickerRank = heroHits === 1 ? (boardCounts[c1.r] ? c2.r : c1.r) : hLo;
+    const isTopTwo = heroHits === 2 && uniqueBoardRanks.length >= 2 && hHi === uniqueBoardRanks[0] && hLo === uniqueBoardRanks[1];
+    const isTopBottomTwo = heroHits === 2 && uniqueBoardRanks.length >= 3 && hHi === uniqueBoardRanks[0] && hLo === uniqueBoardRanks[2];
+    const isBelowBoard = isPair && hHi > uniqueBoardRanks[uniqueBoardRanks.length - 1];
+
+    return {
+      made, draw, label: niceLabel, strength,
+      isPocketPair: isPair, hiRank: hHi, loRank: hLo, kickerRank,
+      hasFlushBlocker, hasNutFlushBlocker, hasBDSD, isTopTwo, isTopBottomTwo, isBelowBoard
+    };
   }
 
   function postflopStrategyForCardPair(spot, c1, c2) {
     const ev = evaluateFlopHand(c1, c2, spot.boardCards);
-    const { made, draw } = ev;
+    const {
+      made, draw, isPocketPair, hiRank, loRank, kickerRank,
+      hasFlushBlocker, hasNutFlushBlocker, hasBDSD, isTopBottomTwo, isBelowBoard
+    } = ev;
     const t = spot.texture;
 
     if (spot.facingBet > 0) {
       if (t === 'facing-small-cbet') {
-        if (made === 'monster' || made === 'strong') return { mix: { big: 75, call: 25, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'topPairGood') return { mix: { big: 35, call: 65, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'topPairWeak') return { mix: { big: 10, call: 90, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'medPair' || made === 'overpair') return { mix: { big: 5, call: 95, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'weakPair') return { mix: { big: 15, call: 75, small: 0, fold: 10 }, optSize: spot.optimalSize, ev };
-        if (draw === 'comboDraw' || draw === 'oesd') return { mix: { big: 50, call: 50, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (draw === 'gutshot') return { mix: { big: 35, call: 55, small: 0, fold: 10 }, optSize: spot.optimalSize, ev };
-        if (draw === 'bd') return { mix: { big: 15, call: 60, small: 0, fold: 25 }, optSize: spot.optimalSize, ev };
-        if (made === 'overcards') return { mix: { big: 10, call: 55, small: 0, fold: 35 }, optSize: spot.optimalSize, ev };
-        return { mix: { big: 5, call: 20, small: 0, fold: 75 }, optSize: spot.optimalSize, ev };
+        if (made === 'monster') return { mix: { big: 100, call: 0, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'strong') {
+          if (isTopBottomTwo) return { mix: { big: 25, call: 75, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          return { mix: { big: 100, call: 0, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        }
+        if (made === 'topPairGood') return { mix: { big: 10, call: 90, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'topPairWeak') return { mix: { big: 0, call: 100, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'medPair' || made === 'overpair') {
+          return draw === 'bd'
+            ? { mix: { big: 10, call: 90, small: 0, fold: 0 }, optSize: spot.optimalSize, ev }
+            : { mix: { big: 0, call: 100, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        }
+        if (made === 'weakPair') {
+          if (isPocketPair) return { mix: { big: 0, call: 100, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          if (draw === 'bd') return { mix: { big: 40, call: 60, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          return { mix: { big: 20, call: 80, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        }
+        if (draw === 'comboDraw' || draw === 'oesd') return { mix: { big: 55, call: 45, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (draw === 'gutshot') return { mix: { big: 100, call: 0, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (draw === 'bd') {
+          // King-high + BDFD floats at high frequency; connected low BDFD+BDSD check-raises; gapped trash folds
+          if (hiRank === 1) return { mix: { big: 5, call: 85, small: 0, fold: 10 }, optSize: spot.optimalSize, ev };
+          if (hasBDSD && hiRank >= 5) return { mix: { big: 85, call: 15, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          if (hiRank === 2 && loRank <= 4) return { mix: { big: 0, call: 70, small: 0, fold: 30 }, optSize: spot.optimalSize, ev };
+          if (hasBDSD) return { mix: { big: 25, call: 45, small: 0, fold: 30 }, optSize: spot.optimalSize, ev };
+          return { mix: { big: 0, call: 10, small: 0, fold: 90 }, optSize: spot.optimalSize, ev };
+        }
+        if (made === 'overcards') return { mix: { big: 5, call: 40, small: 0, fold: 55 }, optSize: spot.optimalSize, ev };
+        // Two-broadway KQ/KJ floats vs 33%; weaker offsuit air pure folds
+        if (hiRank === 1 && loRank <= 3) return { mix: { big: 0, call: 85, small: 0, fold: 15 }, optSize: spot.optimalSize, ev };
+        return { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
       } else {
-        if (made === 'monster' || made === 'strong') return { mix: { big: 75, call: 25, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'overpair' || made === 'topPairGood') return { mix: { big: 25, call: 75, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'topPairWeak') return { mix: { big: 10, call: 85, small: 0, fold: 5 }, optSize: spot.optimalSize, ev };
-        if (draw === 'comboDraw') return { mix: { big: 70, call: 30, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return { mix: { big: 35, call: 65, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'medPair') return { mix: { big: 5, call: 80, small: 0, fold: 15 }, optSize: spot.optimalSize, ev };
-        if (made === 'weakPair') return { mix: { big: 10, call: 55, small: 0, fold: 35 }, optSize: spot.optimalSize, ev };
-        if (draw === 'gutshot') return { mix: { big: 25, call: 45, small: 0, fold: 30 }, optSize: spot.optimalSize, ev };
-        if (made === 'aceHigh' && draw === 'bd') return { mix: { big: 10, call: 35, small: 0, fold: 55 }, optSize: spot.optimalSize, ev };
+        if (made === 'monster') return { mix: { big: 75, call: 25, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'strong') return { mix: { big: 45, call: 55, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'overpair' || made === 'topPairGood') return { mix: { big: 5, call: 95, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (made === 'topPairWeak') {
+          return draw === 'bd'
+            ? { mix: { big: 25, call: 75, small: 0, fold: 0 }, optSize: spot.optimalSize, ev }
+            : { mix: { big: 10, call: 90, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        }
+        if (draw === 'comboDraw') return { mix: { big: 30, call: 70, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        if (draw === 'nutFD' || draw === 'fd' || draw === 'oesd') {
+          if (made === 'medPair' || made === 'weakPair') return { mix: { big: 20, call: 80, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          return { mix: { big: 35, call: 65, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        }
+        if (made === 'medPair') {
+          if (isPocketPair) {
+            return hasFlushBlocker
+              ? { mix: { big: 0, call: 100, small: 0, fold: 0 }, optSize: spot.optimalSize, ev }
+              : { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
+          }
+          if (hasFlushBlocker || kickerRank <= 1) return { mix: { big: 5, call: 95, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          return { mix: { big: 5, call: 80, small: 0, fold: 15 }, optSize: spot.optimalSize, ev };
+        }
+        if (made === 'weakPair') {
+          if (isPocketPair) return { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
+          if (draw === 'bd') return { mix: { big: 25, call: 75, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          return { mix: { big: 15, call: 65, small: 0, fold: 20 }, optSize: spot.optimalSize, ev };
+        }
+        if (draw === 'gutshot') {
+          // On a two-tone board facing 75%, flush-suit blocker or BDFD turns a gutshot into a clear continue; brick suits fold
+          if (hasFlushBlocker || draw === 'bd' || (c1.s === c2.s && spot.boardCards.some(b => b.s === c1.s))) {
+            return { mix: { big: 35, call: 65, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          }
+          if (made === 'overcards') return { mix: { big: 15, call: 30, small: 0, fold: 55 }, optSize: spot.optimalSize, ev };
+          return { mix: { big: 0, call: 5, small: 0, fold: 95 }, optSize: spot.optimalSize, ev };
+        }
+        if (made === 'aceHigh') {
+          // Nut flush blocker + overcard kicker (e.g., AsJx) continues; brick Ace-high pure folds
+          if (hasNutFlushBlocker && loRank <= 3) return { mix: { big: 5, call: 95, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          return { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
+        }
         return { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
       }
     }
 
     if (t === 'dry-high') {
-      if (made === 'monster' || made === 'strong') return { mix: { big: 15, small: 75, call: 10, fold: 0 }, optSize: 33, ev };
-      if (made === 'topPairGood') return { mix: { big: 20, small: 75, call: 5, fold: 0 }, optSize: 33, ev };
-      if (made === 'topPairWeak') return { mix: { big: 5, small: 75, call: 20, fold: 0 }, optSize: 33, ev };
-      if (made === 'medPair') return { mix: { big: 0, small: 45, call: 55, fold: 0 }, optSize: 33, ev };
-      if (made === 'weakPair') return { mix: { big: 0, small: 50, call: 50, fold: 0 }, optSize: 33, ev };
-      if (draw === 'gutshot' || draw === 'oesd') return { mix: { big: 10, small: 80, call: 10, fold: 0 }, optSize: 33, ev };
-      if (draw === 'bd') return { mix: { big: 5, small: 80, call: 15, fold: 0 }, optSize: 33, ev };
-      return { mix: { big: 0, small: 65, call: 35, fold: 0 }, optSize: 33, ev };
+      if (made === 'monster') return { mix: { big: 15, small: 85, call: 0, fold: 0 }, optSize: 33, ev };
+      if (made === 'strong') return { mix: { big: 10, small: 90, call: 0, fold: 0 }, optSize: 33, ev };
+      if (made === 'topPairGood') {
+        return draw === 'bd'
+          ? { mix: { big: 5, small: 95, call: 0, fold: 0 }, optSize: 33, ev }
+          : { mix: { big: 10, small: 65, call: 25, fold: 0 }, optSize: 33, ev };
+      }
+      if (made === 'topPairWeak') {
+        return draw === 'bd'
+          ? { mix: { big: 0, small: 95, call: 5, fold: 0 }, optSize: 33, ev }
+          : { mix: { big: 0, small: 55, call: 45, fold: 0 }, optSize: 33, ev };
+      }
+      if (made === 'medPair') {
+        if (draw === 'bd') return { mix: { big: 0, small: 95, call: 5, fold: 0 }, optSize: 33, ev };
+        if (isPocketPair) return { mix: { big: 0, small: 45, call: 55, fold: 0 }, optSize: 33, ev };
+        return { mix: { big: 5, small: 60, call: 35, fold: 0 }, optSize: 33, ev };
+      }
+      if (made === 'weakPair') {
+        if (draw === 'bd') return { mix: { big: 0, small: 100, call: 0, fold: 0 }, optSize: 33, ev };
+        return { mix: { big: 0, small: 65, call: 35, fold: 0 }, optSize: 33, ev };
+      }
+      if (draw === 'gutshot' || draw === 'oesd') return { mix: { big: 10, small: 90, call: 0, fold: 0 }, optSize: 33, ev };
+      if (draw === 'bd') {
+        if (hiRank <= 2) return { mix: { big: 5, small: 45, call: 50, fold: 0 }, optSize: 33, ev };
+        return { mix: { big: 15, small: 60, call: 25, fold: 0 }, optSize: 33, ev };
+      }
+      if (hiRank <= 2) return { mix: { big: 0, small: 55, call: 45, fold: 0 }, optSize: 33, ev };
+      return { mix: { big: 5, small: 75, call: 20, fold: 0 }, optSize: 33, ev };
     }
     if (t === 'paired-low') {
-      if (made === 'monster' || made === 'strong') return { mix: { big: 10, small: 75, call: 15, fold: 0 }, optSize: 30, ev };
-      if (made === 'overpair') return { mix: { big: 15, small: 80, call: 5, fold: 0 }, optSize: 30, ev };
-      if (made === 'medPair' || made === 'weakPair') return { mix: { big: 0, small: 60, call: 40, fold: 0 }, optSize: 30, ev };
-      if (made === 'aceHigh' || made === 'overcards') return { mix: { big: 5, small: 85, call: 10, fold: 0 }, optSize: 30, ev };
-      return { mix: { big: 0, small: 75, call: 25, fold: 0 }, optSize: 30, ev };
+      if (made === 'monster') return { mix: { big: 0, small: 100, call: 0, fold: 0 }, optSize: 30, ev };
+      if (made === 'strong') return { mix: { big: 0, small: 80, call: 20, fold: 0 }, optSize: 30, ev };
+      if (made === 'overpair') return { mix: { big: 0, small: 35, call: 65, fold: 0 }, optSize: 30, ev };
+      if (made === 'medPair') {
+        return !isPocketPair
+          ? { mix: { big: 0, small: 75, call: 25, fold: 0 }, optSize: 30, ev }
+          : { mix: { big: 0, small: 65, call: 35, fold: 0 }, optSize: 30, ev };
+      }
+      if (made === 'weakPair') return { mix: { big: 0, small: 55, call: 45, fold: 0 }, optSize: 30, ev };
+      if (made === 'aceHigh') {
+        return draw === 'bd'
+          ? { mix: { big: 0, small: 25, call: 75, fold: 0 }, optSize: 30, ev }
+          : { mix: { big: 0, small: 45, call: 55, fold: 0 }, optSize: 30, ev };
+      }
+      if (made === 'overcards') {
+        return draw === 'bd'
+          ? { mix: { big: 0, small: 35, call: 65, fold: 0 }, optSize: 30, ev }
+          : { mix: { big: 0, small: 40, call: 60, fold: 0 }, optSize: 30, ev };
+      }
+      if (hiRank <= 2) return { mix: { big: 0, small: 60, call: 40, fold: 0 }, optSize: 30, ev };
+      return { mix: { big: 0, small: 55, call: 45, fold: 0 }, optSize: 30, ev };
     }
     if (t === 'wet-dynamic') {
-      if (made === 'monster' || made === 'strong') return { mix: { big: 80, small: 10, call: 10, fold: 0 }, optSize: 75, ev };
-      if (made === 'overpair' || made === 'topPairGood') return { mix: { big: 70, small: 15, call: 15, fold: 0 }, optSize: 75, ev };
-      if (made === 'topPairWeak') return { mix: { big: 25, small: 20, call: 55, fold: 0 }, optSize: 75, ev };
-      if (draw === 'comboDraw') return { mix: { big: 85, small: 10, call: 5, fold: 0 }, optSize: 75, ev };
-      if (draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return { mix: { big: 65, small: 10, call: 25, fold: 0 }, optSize: 75, ev };
-      if (made === 'medPair') return { mix: { big: 10, small: 15, call: 75, fold: 0 }, optSize: 75, ev };
-      if (made === 'weakPair') return { mix: { big: 5, small: 10, call: 85, fold: 0 }, optSize: 75, ev };
-      if (draw === 'gutshot') return { mix: { big: 45, small: 10, call: 45, fold: 0 }, optSize: 75, ev };
-      if (made === 'overcards' && draw === 'bd') return { mix: { big: 35, small: 10, call: 55, fold: 0 }, optSize: 75, ev };
-      return { mix: { big: 10, small: 5, call: 85, fold: 0 }, optSize: 75, ev };
+      if (made === 'monster') return { mix: { big: 85, small: 15, call: 0, fold: 0 }, optSize: 75, ev };
+      if (made === 'strong') return { mix: { big: 80, small: 20, call: 0, fold: 0 }, optSize: 75, ev };
+      if (made === 'overpair') return { mix: { big: 85, small: 15, call: 0, fold: 0 }, optSize: 75, ev };
+      if (made === 'topPairGood') {
+        return draw === 'bd'
+          ? { mix: { big: 90, small: 10, call: 0, fold: 0 }, optSize: 75, ev }
+          : { mix: { big: 65, small: 15, call: 20, fold: 0 }, optSize: 75, ev };
+      }
+      if (made === 'topPairWeak') {
+        return draw === 'bd'
+          ? { mix: { big: 65, small: 30, call: 5, fold: 0 }, optSize: 75, ev }
+          : { mix: { big: 50, small: 15, call: 35, fold: 0 }, optSize: 75, ev };
+      }
+      if (draw === 'comboDraw') return { mix: { big: 80, small: 20, call: 0, fold: 0 }, optSize: 75, ev };
+      if (draw === 'nutFD') return { mix: { big: 75, small: 20, call: 5, fold: 0 }, optSize: 75, ev };
+      if (draw === 'oesd') return { mix: { big: 70, small: 20, call: 10, fold: 0 }, optSize: 75, ev };
+      if (draw === 'fd') {
+        if (made === 'weakPair' || made === 'medPair') return { mix: { big: 50, small: 35, call: 15, fold: 0 }, optSize: 75, ev };
+        if (hiRank <= 2) return { mix: { big: 65, small: 20, call: 15, fold: 0 }, optSize: 75, ev };
+        return { mix: { big: 45, small: 15, call: 40, fold: 0 }, optSize: 75, ev };
+      }
+      if (made === 'medPair') {
+        if (draw === 'bd') return { mix: { big: 50, small: 30, call: 20, fold: 0 }, optSize: 75, ev };
+        if (hasFlushBlocker) return { mix: { big: 45, small: 25, call: 30, fold: 0 }, optSize: 75, ev };
+        return { mix: { big: 20, small: 20, call: 60, fold: 0 }, optSize: 75, ev };
+      }
+      if (made === 'weakPair') {
+        if (hasFlushBlocker) return { mix: { big: 40, small: 20, call: 40, fold: 0 }, optSize: 75, ev };
+        return { mix: { big: 5, small: 10, call: 85, fold: 0 }, optSize: 75, ev };
+      }
+      if (draw === 'gutshot') {
+        return made === 'aceHigh'
+          ? { mix: { big: 45, small: 20, call: 35, fold: 0 }, optSize: 75, ev }
+          : { mix: { big: 60, small: 10, call: 30, fold: 0 }, optSize: 75, ev };
+      }
+      if (draw === 'bd') {
+        return made === 'aceHigh'
+          ? { mix: { big: 50, small: 0, call: 50, fold: 0 }, optSize: 75, ev }
+          : { mix: { big: 65, small: 10, call: 25, fold: 0 }, optSize: 75, ev };
+      }
+      if (hasFlushBlocker) return { mix: { big: 75, small: 15, call: 10, fold: 0 }, optSize: 75, ev };
+      return { mix: { big: 20, small: 25, call: 55, fold: 0 }, optSize: 75, ev };
     }
     if (t === 'low-connected') {
-      if (made === 'monster' || made === 'strong') return { mix: { big: 45, small: 25, call: 30, fold: 0 }, optSize: 65, ev };
-      if (made === 'overpair') return { mix: { big: 25, small: 25, call: 50, fold: 0 }, optSize: 60, ev };
-      if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd') return { mix: { big: 40, small: 20, call: 40, fold: 0 }, optSize: 65, ev };
-      if (draw === 'oesd' || made === 'topPairGood') return { mix: { big: 15, small: 25, call: 60, fold: 0 }, optSize: 55, ev };
-      if (made === 'aceHigh' || made === 'overcards') return { mix: { big: 5, small: 15, call: 80, fold: 0 }, optSize: 33, ev };
-      return { mix: { big: 5, small: 10, call: 85, fold: 0 }, optSize: 33, ev };
+      if (made === 'monster') return { mix: { big: 15, small: 60, call: 25, fold: 0 }, optSize: 33, ev };
+      if (made === 'strong') return { mix: { big: 0, small: 30, call: 70, fold: 0 }, optSize: 33, ev };
+      if (made === 'overpair') {
+        if (draw === 'oesd' || draw === 'gutshot') return { mix: { big: 10, small: 55, call: 35, fold: 0 }, optSize: 33, ev };
+        return { mix: { big: 5, small: 30, call: 65, fold: 0 }, optSize: 33, ev };
+      }
+      if (draw === 'comboDraw') {
+        return made === 'aceHigh'
+          ? { mix: { big: 20, small: 60, call: 20, fold: 0 }, optSize: 33, ev }
+          : { mix: { big: 10, small: 45, call: 45, fold: 0 }, optSize: 33, ev };
+      }
+      if (draw === 'nutFD' || draw === 'fd') {
+        return made === 'overcards'
+          ? { mix: { big: 10, small: 50, call: 40, fold: 0 }, optSize: 33, ev }
+          : { mix: { big: 10, small: 35, call: 55, fold: 0 }, optSize: 33, ev };
+      }
+      if (made === 'weakPair') {
+        if (!isPocketPair) return { mix: { big: 0, small: 70, call: 30, fold: 0 }, optSize: 33, ev };
+        if (draw === 'gutshot') return { mix: { big: 0, small: 0, call: 100, fold: 0 }, optSize: 33, ev };
+        if (draw === 'oesd') return { mix: { big: 0, small: 25, call: 75, fold: 0 }, optSize: 33, ev };
+        return { mix: { big: 0, small: 40, call: 60, fold: 0 }, optSize: 33, ev };
+      }
+      if (draw === 'oesd' || made === 'topPairGood' || made === 'topPairWeak') return { mix: { big: 10, small: 35, call: 55, fold: 0 }, optSize: 33, ev };
+      if (made === 'aceHigh') {
+        if (draw === 'gutshot' || draw === 'bd') return { mix: { big: 0, small: 15, call: 85, fold: 0 }, optSize: 33, ev };
+        return { mix: { big: 5, small: 30, call: 65, fold: 0 }, optSize: 33, ev };
+      }
+      if (made === 'overcards') return { mix: { big: 10, small: 35, call: 55, fold: 0 }, optSize: 33, ev };
+      return { mix: { big: 5, small: 25, call: 70, fold: 0 }, optSize: 33, ev };
     }
     if (t === 'monotone') {
-      if (made === 'monster') return { mix: { big: 10, small: 65, call: 25, fold: 0 }, optSize: 30, ev };
-      if (made === 'strong') return { mix: { big: 5, small: 65, call: 30, fold: 0 }, optSize: 30, ev };
-      if (made === 'topPairGood' && (draw === 'nutFD' || draw === 'fd')) return { mix: { big: 5, small: 70, call: 25, fold: 0 }, optSize: 30, ev };
-      if (made === 'topPairGood') return { mix: { big: 0, small: 40, call: 60, fold: 0 }, optSize: 30, ev };
-      if (draw === 'nutFD' || draw === 'comboDraw') return { mix: { big: 5, small: 60, call: 35, fold: 0 }, optSize: 30, ev };
-      if (draw === 'fd') return { mix: { big: 0, small: 50, call: 50, fold: 0 }, optSize: 30, ev };
-      if (made === 'topPairWeak' || made === 'overpair') return { mix: { big: 0, small: 35, call: 65, fold: 0 }, optSize: 30, ev };
-      if (made === 'medPair' || made === 'weakPair') return { mix: { big: 0, small: 20, call: 80, fold: 0 }, optSize: 30, ev };
-      return { mix: { big: 0, small: 25, call: 75, fold: 0 }, optSize: 30, ev };
+      if (made === 'monster') return { mix: { big: 50, small: 30, call: 20, fold: 0 }, optSize: 75, ev };
+      if (made === 'strong') return { mix: { big: 30, small: 30, call: 40, fold: 0 }, optSize: 75, ev };
+      if (made === 'overpair') {
+        return (draw === 'nutFD' || draw === 'fd')
+          ? { mix: { big: 45, small: 55, call: 0, fold: 0 }, optSize: 30, ev }
+          : { mix: { big: 40, small: 10, call: 50, fold: 0 }, optSize: 75, ev };
+      }
+      if (made === 'topPairGood') {
+        return (draw === 'nutFD' || draw === 'fd')
+          ? { mix: { big: 5, small: 30, call: 65, fold: 0 }, optSize: 30, ev }
+          : { mix: { big: 45, small: 15, call: 40, fold: 0 }, optSize: 75, ev };
+      }
+      if (made === 'topPairWeak') {
+        if (draw === 'nutFD' || draw === 'fd') return { mix: { big: 0, small: 20, call: 80, fold: 0 }, optSize: 30, ev };
+        if (kickerRank <= 5) return { mix: { big: 30, small: 35, call: 35, fold: 0 }, optSize: 30, ev };
+        return { mix: { big: 0, small: 5, call: 95, fold: 0 }, optSize: 30, ev };
+      }
+      if (made === 'medPair') {
+        if (isPocketPair && draw === 'none') return { mix: { big: 0, small: 5, call: 95, fold: 0 }, optSize: 30, ev };
+        if (isPocketPair) return { mix: { big: 0, small: 35, call: 65, fold: 0 }, optSize: 30, ev };
+        if (draw === 'nutFD' || draw === 'fd') return { mix: { big: 0, small: 10, call: 90, fold: 0 }, optSize: 30, ev };
+        return { mix: { big: 15, small: 25, call: 60, fold: 0 }, optSize: 30, ev };
+      }
+      if (made === 'weakPair') {
+        if (!isPocketPair && draw === 'none') return { mix: { big: 50, small: 20, call: 30, fold: 0 }, optSize: 75, ev };
+        return { mix: { big: 10, small: 5, call: 85, fold: 0 }, optSize: 75, ev };
+      }
+      if (draw === 'nutFD' || draw === 'comboDraw') return { mix: { big: 60, small: 25, call: 15, fold: 0 }, optSize: 75, ev };
+      if (draw === 'fd') {
+        if (made === 'aceHigh') return { mix: { big: 15, small: 10, call: 75, fold: 0 }, optSize: 75, ev };
+        return { mix: { big: 35, small: 30, call: 35, fold: 0 }, optSize: 75, ev };
+      }
+      if (made === 'aceHigh') return { mix: { big: 15, small: 15, call: 70, fold: 0 }, optSize: 75, ev };
+      if (hiRank <= 2) return { mix: { big: 15, small: 20, call: 65, fold: 0 }, optSize: 30, ev };
+      return { mix: { big: 30, small: 20, call: 50, fold: 0 }, optSize: 75, ev };
     }
-    // broadway-dynamic
-    if (made === 'monster' || made === 'strong') return { mix: { big: 75, small: 15, call: 10, fold: 0 }, optSize: 70, ev };
-    if (made === 'overpair' || made === 'topPairGood') return { mix: { big: 70, small: 15, call: 15, fold: 0 }, optSize: 70, ev };
-    if (made === 'topPairWeak') return { mix: { big: 35, small: 25, call: 40, fold: 0 }, optSize: 65, ev };
-    if (draw === 'oesd' || draw === 'gutshot') return { mix: { big: 60, small: 15, call: 25, fold: 0 }, optSize: 70, ev };
-    if (made === 'medPair') return { mix: { big: 15, small: 25, call: 60, fold: 0 }, optSize: 65, ev };
-    if (made === 'weakPair') return { mix: { big: 5, small: 15, call: 80, fold: 0 }, optSize: 65, ev };
-    if (made === 'aceHigh' && draw === 'bd') return { mix: { big: 30, small: 15, call: 55, fold: 0 }, optSize: 70, ev };
-    return { mix: { big: 15, small: 10, call: 75, fold: 0 }, optSize: 70, ev };
+    // broadway-dynamic (pure polar ~70% big bet or check)
+    if (made === 'monster' || made === 'strong' || made === 'overpair') return { mix: { big: 100, small: 0, call: 0, fold: 0 }, optSize: 70, ev };
+    if (made === 'topPairGood') {
+      return draw === 'bd'
+        ? { mix: { big: 100, small: 0, call: 0, fold: 0 }, optSize: 70, ev }
+        : { mix: { big: 75, small: 0, call: 25, fold: 0 }, optSize: 70, ev };
+    }
+    if (made === 'topPairWeak') {
+      return draw === 'bd'
+        ? { mix: { big: 45, small: 0, call: 55, fold: 0 }, optSize: 70, ev }
+        : { mix: { big: 30, small: 0, call: 70, fold: 0 }, optSize: 70, ev };
+    }
+    if (draw === 'oesd' || draw === 'gutshot') return { mix: { big: 70, small: 0, call: 30, fold: 0 }, optSize: 70, ev };
+    if (made === 'medPair') {
+      return draw === 'bd'
+        ? { mix: { big: 25, small: 0, call: 75, fold: 0 }, optSize: 70, ev }
+        : { mix: { big: 15, small: 0, call: 85, fold: 0 }, optSize: 70, ev };
+    }
+    if (made === 'weakPair') {
+      if (draw === 'bd') return { mix: { big: 45, small: 0, call: 55, fold: 0 }, optSize: 70, ev };
+      // Pocket pairs between 2nd & 3rd board card (e.g. JJ/TT on KQ8) check pure; tiny pairs below the board (22-77) mix polar protection/bluffs
+      if (isPocketPair && !isBelowBoard) return { mix: { big: 0, small: 0, call: 100, fold: 0 }, optSize: 70, ev };
+      if (isPocketPair && isBelowBoard) {
+        return hiRank >= 10
+          ? { mix: { big: 75, small: 0, call: 25, fold: 0 }, optSize: 70, ev }
+          : { mix: { big: 25, small: 0, call: 75, fold: 0 }, optSize: 70, ev };
+      }
+      return { mix: { big: 15, small: 0, call: 85, fold: 0 }, optSize: 70, ev };
+    }
+    if (made === 'aceHigh') {
+      return draw === 'bd'
+        ? { mix: { big: 70, small: 0, call: 30, fold: 0 }, optSize: 70, ev }
+        : { mix: { big: 15, small: 0, call: 85, fold: 0 }, optSize: 70, ev };
+    }
+    if (draw === 'bd') return { mix: { big: 50, small: 0, call: 50, fold: 0 }, optSize: 70, ev };
+    return { mix: { big: 35, small: 0, call: 65, fold: 0 }, optSize: 70, ev };
   }
 
   function buildPostflopMatrix(spot) {
@@ -2724,7 +2952,7 @@
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 75%', small: 'Bet 30%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: 'Paired low boards heavily favor the preflop raiser because overpairs and Ace/King-high dominate BB\'s missed hands. A small 25–33% range bet prints fold equity while keeping weaker 4x in against your value.'
+      note: 'Paired low boards favor the preflop raiser, but GTO skips big bets entirely and mixes small 30% c-bets (~48%) with checks (~52%). Bet trips/boats and selective pairs/bluffs small while checking back overpairs (~65%) and Ace-highs to protect your check-back range.'
     },
     {
       id: 'pf_wet_jt', tables: ['9max', '6max'], category: 'postflop',
@@ -2742,11 +2970,11 @@
       texture: 'low-connected', textureLabel: 'Low Connected',
       title: 'LJ/EP C-Bet · Low Connected', sub: 'SRP · EP (IP) vs BB · BB checked',
       heroPos: 'LJ', heroPos6: 'UTG', villainPos: 'BB', reachSpotId: 'lj_open', reachAction: 'big',
-      board: ['7c','6c','5d'], pot: 5.5, facingBet: 0, toCall: 0, optimalSize: 65, sizeUnit: 'pct',
+      board: ['7c','6c','5d'], pot: 5.5, facingBet: 0, toCall: 0, optimalSize: 33, sizeUnit: 'pct',
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
-      labels: { big: 'Bet 65%', small: 'Bet 33%', call: 'Check' },
+      labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: '7♣6♣5♦ smashes BB\'s calling range (straights, two pairs, sets) while missing EP\'s big broadways. Check at very high frequency to avoid getting check-raised off your equity; bet selectively with strong hands & draws.'
+      note: '7♣6♣5♦ hits BB\'s calling range hard (straights, two pairs, sets). Check at high frequency (~57%), especially with overpairs without straight equity (~65% check), and favor small 33% c-bets (~36%) over big bets when you do bet.'
     },
     {
       id: 'pf_monotone', tables: ['9max', '6max'], category: 'postflop',
@@ -2757,7 +2985,7 @@
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 75%', small: 'Bet 30%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: 'On monotone flops, flushes cap how much value non-flush hands can target. Big bets fold out worse pairs and isolate you against flushes — use a small 25–33% bet or check.'
+      note: 'On monotone flops (K♦8♦3♦), check ~55% overall—especially pairs holding a diamond, which are natural bluff-catchers. When betting, polarize: use 75% big (~25%) with flushes, top pair no-diamond, and the A♦ nut-flush blocker, alongside selective 30% small bets (~20%).'
     },
     {
       id: 'pf_broadway', tables: ['9max', '6max'], category: 'postflop',
@@ -2768,7 +2996,7 @@
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 70%', small: 'Bet 33%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: 'K♠Q♥8♦ gives CO a massive top-end advantage (KK, QQ, AK, KQ) while BB holds lots of Qx and straight draws that must call big bets. Sizing up (~70% pot) maximizes pot value with strong Kx+ and draws.'
+      note: 'K♠Q♥8♦ gives CO a massive top-end advantage (KK, QQ, AK, KQ). GTO skips small 33% bets entirely and plays pure polar 70–75% (~48%) or check (~52%): bet big with strong Kx+, straight draws, and BDFD bluffs while checking back medium/pocket pairs like JJ–TT.'
     },
     {
       id: 'pf_face_small', tables: ['9max', '6max'], category: 'postflop',
@@ -2800,7 +3028,7 @@
       sliderMin: 8.5, sliderMax: 22.0, sliderStep: 0.5, presets: [9.5, 11.5, 13.0, 15.5, 18.0],
       labels: { big: 'Raise ~13bb', call: 'Call 4.1bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Bet', BTN: 'Fold', SB: 'Fold' },
-      note: 'Facing a large 75% pot bet (4.1bb into 5.5bb), required equity jumps to 30% and MDF drops to 57%. Fold weak unpaired hands, call solid pairs/draws, and check-raise ~3.2x (~13bb) with two pair+, sets, and combo draws.'
+      note: 'Facing a large 75% pot bet (4.1bb into 5.5bb), fold low 2-out pocket pairs (22–77) and brick-suit gutshots/Ace-highs. Continue live-kicker bottom pair (5x), solid pairs/draws, and gutshots or A♠Jx holding a flush-suit blocker (♠); check-raise ~3.2x (~13bb) with sets and strong draws.'
     }
   ];
 
