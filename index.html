@@ -11,7 +11,6 @@
 <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181b'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%2322c55e'%3E%E2%99%A0%3C/text%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181b'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%2322c55e'%3E%E2%99%A0%3C/text%3E%3C/svg%3E" />
-<link rel="manifest" href="./manifest.json" />
 <title>Hold'em GTO Range & Sizing Trainer</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -1266,6 +1265,11 @@
     .kbd-hint { display: none; }
   }
 </style>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hold'em GTO" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
 </head>
 <body>
 <div class="app" id="app">
@@ -1540,7 +1544,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v1.6 · Hold'em GTO Trainer</div>
+  <div class="version-foot" id="versionFoot">v1.7 · Hold'em GTO Trainer</div>
 </div>
 
 <script>
@@ -1583,10 +1587,20 @@
         for (let i = Math.min(i1, i2); i <= Math.max(i1, i2); i++) out.push(RANKS[i] + RANKS[i]);
         return out;
       }
-      const suf = a[2] || '', hi = a[0];
-      const i1 = RANKS.indexOf(a[1]), i2 = RANKS.indexOf(b[1]);
+      const suf = a[2] || '';
+      const h1 = RANKS.indexOf(a[0]), l1 = RANKS.indexOf(a[1]);
+      const h2 = RANKS.indexOf(b[0]), l2 = RANKS.indexOf(b[1]);
       const out = [];
-      for (let i = Math.min(i1, i2); i <= Math.max(i1, i2); i++) out.push(hi + RANKS[i] + suf);
+      if (h1 === h2) {
+        for (let i = Math.min(l1, l2); i <= Math.max(l1, l2); i++) out.push(RANKS[h1] + RANKS[i] + suf);
+      } else if ((l1 - h1) === (l2 - h2)) {
+        const gap = l1 - h1;
+        for (let h = Math.min(h1, h2); h <= Math.max(h1, h2); h++) {
+          if (h + gap < RANKS.length) out.push(RANKS[h] + RANKS[h + gap] + suf);
+        }
+      } else {
+        out.push(a, b);
+      }
       return out;
     }
     if (pat.endsWith('+')) {
@@ -2012,7 +2026,7 @@
         ['QJs', { big: 65, call: 35 }], ['QTs', { big: 35, call: 65 }], ['Q9s-Q2s', { call: 100 }],
         ['JTs', { big: 45, call: 55 }], ['J9s-J4s', { call: 100 }], ['J3s-J2s', { call: 65 }],
         ['T9s', { big: 40, call: 60 }], ['T8s-T5s', { call: 100 }], ['T4s-T2s', { call: 60 }],
-        ['98s-95s', { call: 100 }], ['87s-85s', { big: 30, call: 70 }], ['76s-54s', { big: 35, call: 65 }], ['74s-43s', { call: 85 }],
+        ['98s-95s', { call: 100 }], ['87s-85s', { big: 30, call: 70 }], ['76s-54s', { big: 35, call: 65 }], ['75s-74s', { call: 85 }], ['64s-53s', { call: 85 }], ['43s', { call: 85 }],
         ['AQo+', { big: 100 }], ['AJo', { big: 65, call: 35 }], ['ATo', { big: 35, call: 65 }], ['A9o-A2o', { call: 95 }],
         ['KQo', { big: 70, call: 30 }], ['KJo', { big: 35, call: 65 }], ['KTo-K7o', { call: 95 }],
         ['QJo-Q8o', { call: 95 }], ['JTo-J8o', { call: 95 }], ['T9o-T8o', { call: 90 }], ['98o', { call: 90 }], ['87o', { call: 70 }]
@@ -4507,6 +4521,12 @@
   applySpotAndHand(firstSpot, null);
 })();
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
 </body>
 </html>
