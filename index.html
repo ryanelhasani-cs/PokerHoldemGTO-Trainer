@@ -105,9 +105,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 5px;
+    max-width: 100%;
   }
   .segmented {
     display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     background: var(--secondary, #e4e4e7);
     border: 1px solid var(--border, #d4d4d8);
     border-radius: var(--radius, 8px);
@@ -211,7 +214,7 @@
   }
   .workspace > *, .play-grid > * { min-width: 0; }
   @media (max-width: 650px) {
-    .workspace { grid-template-columns: 1fr; }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
   }
 
   .panel {
@@ -696,6 +699,8 @@
 
   .matrix-wrap {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     position: relative;
   }
   .matrix {
@@ -1050,7 +1055,7 @@
   html[data-scale="large"] .pcard.sm .pcard-rank { font-size: 17px; }
   html[data-scale="large"] .pcard-suit { font-size: 24px; }
   html[data-scale="large"] .pcard.sm .pcard-suit { font-size: 20px; }
-  html[data-scale="large"] .workspace { grid-template-columns: 1fr; }
+  html[data-scale="large"] .workspace { grid-template-columns: minmax(0, 1fr); }
   html[data-scale="large"] .matrix-wrap { overflow-x: auto; }
   html[data-scale="large"] .matrix { min-width: 440px; gap: 3px; }
   html[data-scale="large"] .cell-lbl { font-size: 12px; }
@@ -1088,7 +1093,7 @@
   html[data-scale="xl"] .pcard.sm .pcard-rank { font-size: 20px; }
   html[data-scale="xl"] .pcard-suit { font-size: 28px; }
   html[data-scale="xl"] .pcard.sm .pcard-suit { font-size: 24px; }
-  html[data-scale="xl"] .workspace { grid-template-columns: 1fr; }
+  html[data-scale="xl"] .workspace { grid-template-columns: minmax(0, 1fr); }
   html[data-scale="xl"] .matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   html[data-scale="xl"] .matrix { min-width: 520px; gap: 3px; }
   html[data-scale="xl"] .cell-lbl { font-size: 13.5px; }
@@ -1119,7 +1124,7 @@
     .play-grid { grid-template-columns: 1fr; }
   }
   html[data-scale="large"] .play-grid,
-  html[data-scale="xl"] .play-grid { grid-template-columns: 1fr; }
+  html[data-scale="xl"] .play-grid { grid-template-columns: minmax(0, 1fr); }
 
   .play-header {
     display: flex;
@@ -1877,7 +1882,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.13 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Session Sync)</div>
+  <div class="version-foot" id="versionFoot">v2.14 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Session Sync)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -4530,7 +4535,7 @@
         state.stats = Object.assign({ hands: 0, good: 0, totalEvLoss: 0, streak: 0, bestStreak: 0 }, d.stats);
       }
       if ([0, 10, 15, 20].includes(d.sessionGoal)) state.sessionGoal = d.sessionGoal;
-      if (Array.isArray(d.sessionLog)) state.sessionLog = d.sessionLog.slice(-200);
+      if (Array.isArray(d.sessionLog)) state.sessionLog = d.sessionLog.slice(-1000);
       if (typeof d.goalDismissed === 'boolean') state.goalDismissed = d.goalDismissed;
       if (typeof d.playStack === 'number' && d.playStack > 0) sim.heroStack = d.playStack;
       if (d.tableStyle === 'home' || d.tableStyle === 'gto') sim.style = d.tableStyle;
@@ -4547,7 +4552,7 @@
         fourColor: state.fourColor,
         stats: state.stats,
         sessionGoal: state.sessionGoal,
-        sessionLog: state.sessionLog.slice(-200),
+        sessionLog: state.sessionLog.slice(-1000),
         goalDismissed: state.goalDismissed,
         playStack: sim.heroStack,
         tableStyle: sim.style,
@@ -4566,6 +4571,10 @@
 
   function villainPositionFor(spot) {
     return state.tableSize === '6max' && spot.villainPos6 ? spot.villainPos6 : spot.villainPos;
+  }
+
+  function effStackFor(spot) {
+    return spot.effStack || +(100 - (spot.pot - 0.5) / 2).toFixed(1);
   }
 
   function populateSpotSelect() {
@@ -4682,18 +4691,18 @@
   // Uniform, spoiler-free slider scales & static presets by action type (never centered on optimalSize!)
   function sizingConfigFor(s) {
     if (s.sizeUnit === 'pct') {
-      if (s.smallPct === 50) return { min: 25, max: 150, step: 5, presets: [33, 50, 75, 100, 150], start: 75 };
-      return { min: 15, max: 150, step: 5, presets: [25, 33, 50, 75, 125], start: 50 };
+      if (s.smallPct === 50) return { min: 25, max: 150, step: 1, presets: [33, 50, 75, 100, 150], start: 75 };
+      return { min: 15, max: 150, step: 1, presets: [25, 33, 50, 75, 125], start: 50 };
     }
     if (s.sizeUnit === 'xr_bb') {
       const minR = Math.max(4.0, Math.ceil(s.facingBet * 2 * 2) / 2);
       const rawMax = Math.max(24.0, Math.ceil(s.optimalSize * 1.6));
-      const maxR = s.effStack ? Math.min(s.effStack, rawMax) : rawMax;
+      const maxR = Math.min(effStackFor(s), rawMax);
       const presets = (s.presets && s.presets.length ? s.presets : [6, 9, 12, 15, 18]).filter(v => v >= minR && v <= maxR);
       return { min: minR, max: maxR, step: 0.1, presets, start: minR };
     }
     if (s.category === 'vs3bet') {
-      if (s.isFacing4Bet) return { min: 48.0, max: 100.0, step: 2.0, presets: [55, 70, 85, 100], start: 100.0 };
+      if (s.isFacing4Bet) return { min: 48.0, max: 100.0, step: 1.0, presets: [55, 70, 85, 100], start: 100.0 };
       const min4b = Math.max(16.0, Math.ceil(s.openSize * 1.75));
       return { min: min4b, max: 35.0, step: 0.5, presets: [18, 21, 24, 27, 32].filter(v => v >= min4b), start: min4b };
     }
@@ -4808,7 +4817,7 @@
               ? '1bb to over-limp (or iso-raise)'
               : (s.toCall ? `${s.toCall}bb to call` : 'Unopened pot')));
     $('potDetail').textContent = s.category === 'postflop'
-      ? `Effective Stack: ${(s.effStack || (100 - (s.pot - 0.5) / 2)).toFixed(1)} bb`
+      ? `Effective Stack: ${effStackFor(s).toFixed(1)} bb`
       : `100 bb stacks · ${callNote}`;
 
     $('handCodeTag').textContent = state.heroLabel;
@@ -4847,7 +4856,7 @@
     } else if (s.facingBet > 0) {
       const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
       const heroIsIP = (posOrd[heroPositionFor(s)] ?? 8) > (posOrd[villainPositionFor(s)] ?? 1);
-      const isJam = s.effStack && state.sliderVal >= s.effStack - 0.5;
+      const isJam = state.sliderVal >= effStackFor(s) - 0.5;
       grid.className = 'actions-grid';
       btns.push({ id: 'fold', label: 'Fold', sub: '0 bb', selCls: 'sel-fold' });
       btns.push({ id: 'call', label: 'Call', sub: s.toCall + ' bb', selCls: 'sel-call' });
@@ -4921,7 +4930,7 @@
       $('sliderLbl').textContent = s.board && s.board.length === 5 ? 'River Bet Sizing' : (s.board && s.board.length === 4 ? 'Turn Bet Sizing' : 'C-Bet Sizing');
       readout = `${+betExact.toFixed(1)} bb (${state.sliderVal}% pot)`;
     } else if (s.sizeUnit === 'xr_bb') {
-      const isJam = s.effStack && state.sliderVal >= s.effStack - 0.5;
+      const isJam = state.sliderVal >= effStackFor(s) - 0.5;
       $('sliderLbl').textContent = heroIsIP ? 'Raise Sizing' : 'Check-Raise Sizing';
       readout = isJam ? `All-In ${state.sliderVal.toFixed(1)} bb` : `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.facingBet).toFixed(1)}x bet)`;
     } else if (s.category === 'vs3bet') {
@@ -5667,7 +5676,7 @@
     if (s.category === 'vsopen') return `${(s.id === 'bb_squeeze' || s.id === 'btn_squeeze') ? 'Squeeze' : '3-Bet'} ${szTxt}`;
     if (s.category === 'vs3bet') return `${s.isFacing4Bet ? '5-Bet' : '4-Bet'} ${szTxt}`;
     if (s.facingBet > 0) {
-      if (s.effStack && sizeVal >= s.effStack - 0.5) return `All-In ${szTxt}`;
+      if (sizeVal >= effStackFor(s) - 0.5) return `All-In ${szTxt}`;
       return `Raise ${szTxt}`;
     }
     return `Bet ${szTxt}`;
@@ -6121,6 +6130,7 @@
         if (!spot) return;
         closeSummaryModal();
         if (state.appView !== 'drills') applyAppView('drills');
+        if (state.pinnedSpotId && state.pinnedSpotId !== spot.id) state.pinnedSpotId = null;
         if (!spot.tables.includes(state.tableSize)) {
           state.tableSize = spot.tables[0];
           $('tableTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.table === state.tableSize));
