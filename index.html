@@ -1877,7 +1877,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.6 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves)</div>
+  <div class="version-foot" id="versionFoot">v2.7 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Upgraded General Engine)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -2776,19 +2776,30 @@
     const flushSuit = Object.keys(suitCounts).find(s => suitCounts[s] === maxSuitCount);
     const heroInFlushSuit = (c1.s === flushSuit ? 1 : 0) + (c2.s === flushSuit ? 1 : 0);
     const isFlush = maxSuitCount >= 5 && heroInFlushSuit >= 1;
+    const heroFlushRank = isFlush
+      ? Math.min(c1.s === flushSuit ? c1.r : 99, c2.s === flushSuit ? c2.r : 99)
+      : 99;
     const isBoardFlush = maxSuitCount >= 5 && heroInFlushSuit === 0;
     const isFlushDraw = board.length < 5 && maxSuitCount === 4 && heroInFlushSuit >= 1;
     const isNutFlushDraw = isFlushDraw && ((c1.s === flushSuit && c1.r === 0) || (c2.s === flushSuit && c2.r === 0) ||
       (board.some(b => b.s === flushSuit && b.r === 0) && ((c1.s === flushSuit && c1.r === 1) || (c2.s === flushSuit && c2.r === 1))));
     const isBackdoorFD = board.length === 3 && maxSuitCount === 3 && heroInFlushSuit === 2;
 
-    // Two-tone board flush-suit blocker (holding 1 card of a 2-tone flop's flush suit)
-    const boardSuitCounts = {};
+    // Board suit geometry & blockers across Flop, Turn, and River
+    const boardSuitCounts = {}, flopSuitCounts = {};
     for (const c of board) boardSuitCounts[c.s] = (boardSuitCounts[c.s] || 0) + 1;
+    for (let i = 0; i < Math.min(3, board.length); i++) flopSuitCounts[board[i].s] = (flopSuitCounts[board[i].s] || 0) + 1;
+    const maxBoardSuit = Math.max(...Object.values(boardSuitCounts));
     const twoToneSuit = board.length === 3 ? Object.keys(boardSuitCounts).find(s => boardSuitCounts[s] === 2) : null;
     const heroTwoToneCount = twoToneSuit ? ((c1.s === twoToneSuit ? 1 : 0) + (c2.s === twoToneSuit ? 1 : 0)) : 0;
     const hasFlushBlocker = !!twoToneSuit && heroTwoToneCount === 1;
     const hasNutFlushBlocker = hasFlushBlocker && ((c1.s === twoToneSuit && c1.r === 0) || (c2.s === twoToneSuit && c2.r === 0));
+    const threeFlushSuit = board.length >= 4 ? Object.keys(boardSuitCounts).find(s => boardSuitCounts[s] >= 3) : null;
+    const hasBoardFlushBlocker = !!threeFlushSuit && !isFlush && ((c1.s === threeFlushSuit ? 1 : 0) + (c2.s === threeFlushSuit ? 1 : 0) === 1);
+    const hasNutBoardFlushBlocker = hasBoardFlushBlocker && ((c1.s === threeFlushSuit && c1.r === 0) || (c2.s === threeFlushSuit && c2.r === 0));
+    const flopTwoToneSuit = board.length >= 4 ? Object.keys(flopSuitCounts).find(s => flopSuitCounts[s] === 2) : null;
+    const missedFlopFlushSuit = (board.length === 5 && flopTwoToneSuit && (boardSuitCounts[flopTwoToneSuit] || 0) === 2) ? flopTwoToneSuit : null;
+    const blocksMissedFD = !!missedFlopFlushSuit && (c1.s === missedFlopFlushSuit || c2.s === missedFlopFlushSuit);
     // Backdoor straight draw: connected/1-gap hole cards within 3 ranks of a board card
     const hasBDSD = board.length === 3 && !isPair && (hLo - hHi <= 2) &&
       board.some(b => Math.abs(b.r - hHi) <= 3 && Math.abs(b.r - hLo) <= 3);
@@ -2901,11 +2912,17 @@
     const isTopTwo = heroHits === 2 && uniqueBoardRanks.length >= 2 && hHi === uniqueBoardRanks[0] && hLo === uniqueBoardRanks[1];
     const isTopBottomTwo = heroHits === 2 && uniqueBoardRanks.length >= 3 && hHi === uniqueBoardRanks[0] && hLo === uniqueBoardRanks[2];
     const isBelowBoard = isPair && hHi > uniqueBoardRanks[uniqueBoardRanks.length - 1];
+    const pairedBoardRanks = Object.keys(boardCounts).filter(k => boardCounts[k] >= 2).map(Number).sort((a, b) => a - b);
+    const pairedRank = pairedBoardRanks.length ? pairedBoardRanks[0] : -1;
+    const isFullHouse = (counts[0] === 4 && !boardHasQuads) || (counts[0] === 3 && counts[1] >= 2 && !boardHasFullHouse);
+    const isSet = counts[0] === 3 && isPair && boardCounts[c1.r] === 1;
 
     return {
       made, draw, label: niceLabel, strength,
       isPocketPair: isPair, hiRank: hHi, loRank: hLo, kickerRank,
-      hasFlushBlocker, hasNutFlushBlocker, hasBDSD, isTopTwo, isTopBottomTwo, isBelowBoard
+      hasFlushBlocker, hasNutFlushBlocker, hasBoardFlushBlocker, hasNutBoardFlushBlocker, blocksMissedFD,
+      hasBDSD, isTopTwo, isTopBottomTwo, isBelowBoard,
+      isFlush, heroFlushRank, isStraight, isFullHouse, isSet, boardPaired, pairedRank, maxBoardSuit
     };
   }
 
@@ -2981,289 +2998,606 @@
     const ev = preEv || evaluateFlopHand(c1, c2, spot.boardCards);
     const {
       made, draw, isPocketPair, hiRank, loRank, kickerRank,
-      hasFlushBlocker, hasNutFlushBlocker, hasBDSD, isTopBottomTwo, isBelowBoard
+      hasFlushBlocker, hasNutFlushBlocker, hasBoardFlushBlocker, hasNutBoardFlushBlocker, blocksMissedFD,
+      hasBDSD, isTopBottomTwo, isBelowBoard,
+      isFlush, heroFlushRank, isStraight, isFullHouse, isSet, boardPaired, pairedRank, maxBoardSuit
     } = ev;
+
+    // Universal postflop geometry derived directly from board, pot, stack, and seat order
+    const board = spot.boardCards || [];
+    const street = board.length; // 3=Flop, 4=Turn, 5=River
+    const pot = spot.pot || 5.5;
+    const effStack = spot.effStack || 97.5;
+    const spr = effStack / Math.max(1, pot);
+    const POS_ORD = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
+    const heroIsIP = (POS_ORD[spot.heroPos] ?? 8) > (POS_ORD[spot.villainPos] ?? 1);
+    const is3bp = (street === 3 && pot >= 15) || (street === 4 && pot >= 22 && spr <= 4.2);
+    const betPct = spot.facingBet > 0 ? (spot.facingBet / Math.max(1, pot)) : 0;
+
+    const bRanks = board.map(c => c.r).sort((a, b) => a - b);
+    const uniqRanks = Array.from(new Set(bRanks));
+    const topRank = uniqRanks[0] ?? 0; // 0=A, 1=K, 2=Q, 3=J, ...
+    const flopRanks = board.slice(0, 3).map(c => c.r).sort((a, b) => a - b);
+    const flopTopRank = flopRanks[0] ?? 0;
+    const boardSpan3 = flopRanks.length >= 3 ? (flopRanks[2] - flopRanks[0]) : 12;
+    const isMonotoneFlop = street === 3 && maxBoardSuit >= 3;
+    const isTwoTone = maxBoardSuit === 2;
+    const isFlushComplete = street >= 4 && maxBoardSuit >= 3;
+    const isTurnOvercard = street === 4 && board[3].r < flopTopRank;
+    const isConnectedFlop = !boardPaired && (boardSpan3 <= 5 || (flopRanks.length >= 3 && (flopRanks[1] - flopRanks[0] <= 2) && (flopRanks[2] - flopRanks[1] <= 4)));
+    const isLowBoard = topRank >= 5; // 9-high or lower
+    const smPct = spot.smallPct || 33;
+    const bgPct = spot.bigPct || 75;
     const t = spot.texture;
 
-    if (spot.facingBet > 0) {
-      if (t === 'facing-small-cbet') {
-        if (made === 'monster') return { mix: { big: 100, call: 0, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'strong') {
-          if (isTopBottomTwo) return { mix: { big: 25, call: 75, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-          return { mix: { big: 100, call: 0, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+    const mk = (big, small, call, fold, optSize) => ({ mix: { big, small, call, fold }, optSize, ev });
+
+    // =========================================================
+    // 1. RIVER (street === 5) — Frozen equity, pure polarization
+    // =========================================================
+    if (street === 5) {
+      if (spot.facingBet > 0) {
+        const isPotBet = betPct >= 0.88;
+        const isSmallRiv = betPct <= 0.45;
+        // True river nuts raise; strong non-nuts & baby flushes call
+        if (isFullHouse) return mk(95, 0, 5, 0, spot.optimalSize);
+        if (isFlushComplete) {
+          if (isFlush) {
+            if (heroFlushRank <= 1) return mk(100, 0, 0, 0, spot.optimalSize); // Nut / 2nd-nut flush raises 100%
+            if (heroFlushRank <= 4) return mk(45, 0, 55, 0, spot.optimalSize); // Mid-high flush mixes
+            return mk(0, 0, 100, 0, spot.optimalSize); // Baby flush (9-high or lower) pure calls!
+          }
+          if (isSet || isStraight || made === 'strong') return mk(0, 0, 100, 0, spot.optimalSize);
+          // Nut flush blocker bluff-raise with Ace-high
+          if (made === 'aceHigh' && hasNutBoardFlushBlocker) return mk(38, 0, 4, 58, spot.optimalSize);
+        } else {
+          if (isStraight) return mk(100, 0, 0, 0, spot.optimalSize);
+          if (isSet) return mk(boardSpan3 <= 6 ? 0 : 35, 0, boardSpan3 <= 6 ? 100 : 65, 0, spot.optimalSize);
+          if (made === 'strong') return mk(0, 0, 100, 0, spot.optimalSize);
         }
-        if (made === 'topPairGood') return { mix: { big: 10, call: 90, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'topPairWeak') return { mix: { big: 0, call: 100, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'medPair' || made === 'overpair') {
-          return draw === 'bd'
-            ? { mix: { big: 10, call: 90, small: 0, fold: 0 }, optSize: spot.optimalSize, ev }
-            : { mix: { big: 0, call: 100, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+        // One-pair bluff-catchers: never raise; adjust by bet size, board dryness, kicker & blockers
+        if (made === 'overpair' || made === 'topPairGood') {
+          if (isSmallRiv) return mk(0, 0, 95, 5, spot.optimalSize);
+          if (isFlushComplete) {
+            if (hasNutBoardFlushBlocker) return mk(0, 0, 100, 0, spot.optimalSize);
+            if (hasBoardFlushBlocker) return mk(0, 0, 82, 18, spot.optimalSize);
+            return mk(0, 0, 50, 50, spot.optimalSize);
+          }
+          if (boardSpan3 >= 8) return mk(0, 0, 95, 5, spot.optimalSize); // Dry unconnected river: top pair good is a clear call
+          // Connected river: TPTK (Ace kicker) calls high freq; K-kicker blocks missed Kx straight bluffs
+          const baseCall = kickerRank === 0 ? 85 : (kickerRank === 1 ? 22 : 55);
+          const adj = blocksMissedFD ? -12 : 6;
+          const c = Math.max(10, Math.min(95, baseCall + adj));
+          return mk(0, 0, c, 100 - c, spot.optimalSize);
         }
-        if (made === 'weakPair') {
-          if (isPocketPair) return { mix: { big: 0, call: 100, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-          if (draw === 'bd') return { mix: { big: 40, call: 60, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-          return { mix: { big: 20, call: 80, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        }
-        if (draw === 'comboDraw' || draw === 'oesd') return { mix: { big: 55, call: 45, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (draw === 'gutshot') return { mix: { big: 100, call: 0, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (draw === 'bd') {
-          // King-high + BDFD floats at high frequency; connected low BDFD+BDSD check-raises; gapped trash folds
-          if (hiRank === 1) return { mix: { big: 5, call: 85, small: 0, fold: 10 }, optSize: spot.optimalSize, ev };
-          if (hasBDSD && hiRank >= 5) return { mix: { big: 85, call: 15, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-          if (hiRank === 2 && loRank <= 4) return { mix: { big: 0, call: 70, small: 0, fold: 30 }, optSize: spot.optimalSize, ev };
-          if (hasBDSD) return { mix: { big: 25, call: 45, small: 0, fold: 30 }, optSize: spot.optimalSize, ev };
-          return { mix: { big: 0, call: 10, small: 0, fold: 90 }, optSize: spot.optimalSize, ev };
-        }
-        if (made === 'overcards') return { mix: { big: 5, call: 40, small: 0, fold: 55 }, optSize: spot.optimalSize, ev };
-        // Two-broadway KQ/KJ floats vs 33%; weaker offsuit air pure folds
-        if (hiRank === 1 && loRank <= 3) return { mix: { big: 0, call: 85, small: 0, fold: 15 }, optSize: spot.optimalSize, ev };
-        return { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
-      } else {
-        if (made === 'monster') return { mix: { big: 75, call: 25, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'strong') return { mix: { big: 45, call: 55, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (made === 'overpair' || made === 'topPairGood') return { mix: { big: 5, call: 95, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
         if (made === 'topPairWeak') {
-          return draw === 'bd'
-            ? { mix: { big: 25, call: 75, small: 0, fold: 0 }, optSize: spot.optimalSize, ev }
-            : { mix: { big: 10, call: 90, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        }
-        if (draw === 'comboDraw') return { mix: { big: 30, call: 70, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-        if (draw === 'nutFD' || draw === 'fd' || draw === 'oesd') {
-          if (made === 'medPair' || made === 'weakPair') return { mix: { big: 20, call: 80, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-          return { mix: { big: 35, call: 65, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          if (isSmallRiv) return mk(0, 0, 85, 15, spot.optimalSize);
+          if (!isFlushComplete && boardSpan3 >= 8) return mk(0, 0, 92, 8, spot.optimalSize);
+          const c = isFlushComplete ? (hasBoardFlushBlocker ? 45 : 22) : (blocksMissedFD ? 45 : 72);
+          return mk(0, 0, c, 100 - c, spot.optimalSize);
         }
         if (made === 'medPair') {
-          if (isPocketPair) {
-            return hasFlushBlocker
-              ? { mix: { big: 0, call: 100, small: 0, fold: 0 }, optSize: spot.optimalSize, ev }
-              : { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
-          }
-          if (hasFlushBlocker || kickerRank <= 1) return { mix: { big: 5, call: 95, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-          return { mix: { big: 5, call: 80, small: 0, fold: 15 }, optSize: spot.optimalSize, ev };
+          if (isSmallRiv) return mk(0, 0, 75, 25, spot.optimalSize);
+          const c = isFlushComplete ? (hasBoardFlushBlocker ? 55 : 35) : (kickerRank === 1 ? 18 : (blocksMissedFD ? 32 : 55));
+          return mk(0, 0, c, 100 - c, spot.optimalSize);
         }
         if (made === 'weakPair') {
-          if (isPocketPair) return { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
-          if (draw === 'bd') return { mix: { big: 25, call: 75, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-          return { mix: { big: 15, call: 65, small: 0, fold: 20 }, optSize: spot.optimalSize, ev };
-        }
-        if (draw === 'gutshot') {
-          // On a two-tone board facing 75%, flush-suit blocker or BDFD turns a gutshot into a clear continue; brick suits fold
-          if (hasFlushBlocker || draw === 'bd' || (c1.s === c2.s && spot.boardCards.some(b => b.s === c1.s))) {
-            return { mix: { big: 35, call: 65, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
+          if (isSmallRiv) return mk(0, 0, 55, 45, spot.optimalSize);
+          if (isPocketPair) {
+            if (!isFlushComplete && !isPotBet && Math.abs(hiRank - topRank) <= 5) return mk(40, 0, 18, 42, spot.optimalSize);
+            return mk(0, 0, 22, 78, spot.optimalSize);
           }
-          if (made === 'overcards') return { mix: { big: 15, call: 30, small: 0, fold: 55 }, optSize: spot.optimalSize, ev };
-          return { mix: { big: 0, call: 5, small: 0, fold: 95 }, optSize: spot.optimalSize, ev };
+          const c = blocksMissedFD ? 30 : 50;
+          return mk(0, 0, c, 100 - c, spot.optimalSize);
         }
-        if (made === 'aceHigh') {
-          // Nut flush blocker + overcard kicker (e.g., AsJx) continues; brick Ace-high pure folds
-          if (hasNutFlushBlocker && loRank <= 3) return { mix: { big: 5, call: 95, small: 0, fold: 0 }, optSize: spot.optimalSize, ev };
-          return { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
-        }
-        return { mix: { big: 0, call: 0, small: 0, fold: 100 }, optSize: spot.optimalSize, ev };
+        if (made === 'aceHigh' && isSmallRiv) return mk(0, 0, 45, 55, spot.optimalSize);
+        return mk(0, 0, 0, 100, spot.optimalSize);
       }
+
+      // River betting (checked to Hero)
+      const isBigPotRiv = pot >= 18;
+      if (isFullHouse || isFlush || isStraight) return mk(isBigPotRiv ? 98 : 70, isBigPotRiv ? 2 : 30, 0, 0, bgPct);
+      if (isSet) {
+        if (isFlushComplete) return mk(20, 45, 35, 0, smPct);
+        return mk(isBigPotRiv ? 90 : 75, isBigPotRiv ? 10 : 25, 0, 0, bgPct);
+      }
+      if (made === 'strong') {
+        if (isFlushComplete) return mk(0, 40, 60, 0, smPct);
+        return mk(isBigPotRiv ? 98 : 88, isBigPotRiv ? 2 : 12, 0, 0, bgPct);
+      }
+      if (made === 'overpair') return mk(isBigPotRiv ? 98 : 65, isBigPotRiv ? 2 : 30, isBigPotRiv ? 0 : 5, 0, bgPct);
+      if (made === 'topPairGood') {
+        if (isBigPotRiv) {
+          // On a big triple-barrel river, only TPTK / King-kicker bets thin value; Q-kicker checks back pure!
+          if (kickerRank <= 1) return mk(10, 65, 25, 0, smPct);
+          return mk(0, 0, 100, 0, smPct);
+        }
+        return mk(0, 98, 2, 0, smPct);
+      }
+      // Showdown-value one-pair & Ace-high hands check back pure on the river
+      if (made === 'topPairWeak' || made === 'medPair' || made === 'weakPair' || made === 'aceHigh') {
+        return mk(0, 0, 100, 0, smPct);
+      }
+      // Polarized river bluffs with unpaired no-SDV air / busted draws
+      if (made === 'overcards') {
+        const blf = blocksMissedFD ? 25 : 55;
+        return mk(blf, 0, 100 - blf, 0, bgPct);
+      }
+      if (isBigPotRiv) {
+        // Low busted straight draws (below board) are pure bluffs; higher junk mixes
+        if (hiRank >= topRank + 2 && (loRank - hiRank <= 2)) return mk(75, 15, 10, 0, bgPct);
+        const blfBig = blocksMissedFD ? 22 : 42;
+        return mk(blfBig, 10, 90 - blfBig, 0, bgPct);
+      }
+      return mk(20, 16, 64, 0, bgPct);
     }
 
-    if (t === 'dry-high') {
-      if (made === 'monster') return { mix: { big: 15, small: 85, call: 0, fold: 0 }, optSize: 33, ev };
-      if (made === 'strong') return { mix: { big: 10, small: 90, call: 0, fold: 0 }, optSize: 33, ev };
-      if (made === 'topPairGood') {
-        return draw === 'bd'
-          ? { mix: { big: 5, small: 95, call: 0, fold: 0 }, optSize: 33, ev }
-          : { mix: { big: 10, small: 65, call: 25, fold: 0 }, optSize: 33, ev };
+    // =========================================================
+    // 2. TURN (street === 4) — Tight defense & polarized barrels
+    // =========================================================
+    if (street === 4) {
+      if (spot.facingBet > 0) {
+        const isSmallTurn = betPct <= 0.45;
+        if (made === 'monster') return mk(isFlushComplete && isSet ? 0 : 18, 0, isFlushComplete && isSet ? 100 : 82, 0, spot.optimalSize);
+        if (made === 'strong') return mk(0, 0, 100, 0, spot.optimalSize);
+        if (made === 'overpair' || made === 'topPairGood' || made === 'topPairWeak') return mk(0, 0, 98, 2, spot.optimalSize);
+        if (draw === 'comboDraw') return mk(20, 0, 80, 0, spot.optimalSize);
+        if (draw === 'nutFD' || draw === 'fd' || draw === 'oesd') {
+          if (made === 'medPair' || made === 'weakPair') return mk(0, 0, 100, 0, spot.optimalSize);
+          return mk(5, 0, isSmallTurn ? 95 : 80, isSmallTurn ? 0 : 15, spot.optimalSize);
+        }
+        if (made === 'medPair') {
+          if (isSmallTurn) return mk(0, 0, 85, 15, spot.optimalSize);
+          // High overcard turn (e.g. K on A72) crushes 2nd-pair bluff-catchers unless holding strong kicker/draw
+          if (isTurnOvercard && topRank <= 1) return mk(0, 0, 8, 92, spot.optimalSize);
+          return mk(0, 0, 55, 45, spot.optimalSize);
+        }
+        if (made === 'weakPair') return mk(0, 0, isSmallTurn ? 55 : 5, isSmallTurn ? 45 : 95, spot.optimalSize);
+        if (draw === 'gutshot') return mk(5, 0, isSmallTurn ? 45 : 0, isSmallTurn ? 50 : 95, spot.optimalSize);
+        return mk(0, 0, 0, 100, spot.optimalSize);
       }
-      if (made === 'topPairWeak') {
-        return draw === 'bd'
-          ? { mix: { big: 0, small: 95, call: 5, fold: 0 }, optSize: 33, ev }
-          : { mix: { big: 0, small: 55, call: 45, fold: 0 }, optSize: 33, ev };
+
+      // 2a. Turn: Flush completes (3-flush on turn)
+      if (isFlushComplete) {
+        if (isFlush || isSet || isFullHouse) return mk(65, 28, 7, 0, bgPct);
+        if (made === 'overpair') return mk(58, 38, 4, 0, bgPct);
+        if (made === 'strong') return mk(8, 30, 62, 0, smPct);
+        if (made === 'topPairGood') return mk(4, 18, 78, 0, smPct);
+        if (made === 'topPairWeak' || made === 'medPair') return mk(0, 0, 100, 0, smPct);
+        if (draw === 'comboDraw' || (draw === 'oesd' && made === 'overcards')) return mk(58, 34, 8, 0, bgPct);
+        if (made === 'weakPair') return mk(hasBoardFlushBlocker ? 65 : 35, 10, hasBoardFlushBlocker ? 25 : 55, 0, bgPct);
+        if (made === 'aceHigh') return mk(hasBoardFlushBlocker ? 50 : 32, 25, hasBoardFlushBlocker ? 25 : 43, 0, bgPct);
+        if (draw === 'oesd') return mk(28, 28, 44, 0, bgPct);
+        if (draw === 'gutshot') return mk(12, 24, 64, 0, smPct);
+        return mk(hasBoardFlushBlocker ? 35 : 15, 20, hasBoardFlushBlocker ? 45 : 65, 0, bgPct);
+      }
+
+      // 2b. Turn: Paired board + high overcard (e.g. 994 A) -> high-frequency check-back
+      if (boardPaired && isTurnOvercard) {
+        if (made === 'monster') return mk(16, 18, 66, 0, smPct);
+        if (made === 'strong') return mk(20, 48, 32, 0, smPct);
+        if (made === 'topPairGood' || made === 'medPair') return mk(0, 0, 100, 0, smPct);
+        if (made === 'topPairWeak') return mk(0, 12, 88, 0, smPct);
+        if (made === 'weakPair') return mk(0, 4, 96, 0, smPct);
+        return mk(5, 10, 85, 0, smPct);
+      }
+
+      // 2c. Turn: 3-Bet Pot / Low SPR (<= 4.2) -> 50% pot sets up clean river jam, skip 100% pot
+      if (is3bp || spr <= 4.2) {
+        if (made === 'monster') return mk(0, 98, 2, 0, smPct);
+        if (made === 'strong') return mk(0, 74, 26, 0, smPct);
+        if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd') return mk(0, 70, 30, 0, smPct);
+        if (draw === 'gutshot') return mk(0, 62, 38, 0, smPct);
+        if (draw === 'oesd') return mk(0, 52, 48, 0, smPct);
+        if (made === 'overpair') return mk(0, 45, 55, 0, smPct);
+        if (made === 'topPairGood' || made === 'topPairWeak') return mk(0, 14, 86, 0, smPct);
+        if (made === 'medPair') return mk(0, isPocketPair ? 0 : 22, isPocketPair ? 100 : 78, 0, smPct);
+        if (made === 'weakPair') return mk(0, isPocketPair ? 8 : 18, isPocketPair ? 92 : 82, 0, smPct);
+        return mk(0, 22, 78, 0, smPct);
+      }
+
+      // 2d. Turn: OOP Probe (flop checked through, OOP leads)
+      if (!heroIsIP) {
+        if (made === 'monster') return mk(60, 5, 35, 0, bgPct);
+        if (made === 'strong') return mk(68, 7, 25, 0, bgPct);
+        if (draw === 'comboDraw' || draw === 'oesd') return mk(75, 16, 9, 0, bgPct);
+        if (made === 'topPairGood') return mk(44, 26, 30, 0, bgPct);
+        if (made === 'topPairWeak') return mk(50, 10, 40, 0, bgPct);
+        if (draw === 'nutFD' || draw === 'fd') return mk(55, 15, 30, 0, bgPct);
+        if (draw === 'gutshot') return mk(made === 'aceHigh' ? 28 : 44, 12, made === 'aceHigh' ? 60 : 44, 0, bgPct);
+        if (made === 'medPair') return mk(2, 18, 80, 0, smPct);
+        if (made === 'weakPair') return mk(isPocketPair ? 4 : 10, 3, isPocketPair ? 93 : 87, 0, bgPct);
+        if (made === 'aceHigh') return mk(2, 0, 98, 0, bgPct);
+        return mk(16, 11, 73, 0, bgPct);
+      }
+
+      // 2e. Turn: Standard SRP IP Double-Barrel (polarized big 100% pot or check)
+      if (made === 'monster' || made === 'strong' || made === 'overpair') return mk(98, 0, 2, 0, bgPct);
+      if (draw === 'comboDraw') return mk(84, 0, 16, 0, bgPct);
+      if (made === 'aceHigh' && draw === 'gutshot') return mk(85, 0, 15, 0, bgPct);
+      if (made === 'overcards' && draw === 'oesd') return mk(62, 0, 38, 0, bgPct);
+      if (draw === 'nutFD' || draw === 'fd') return mk(68, 0, 32, 0, bgPct);
+      if (made === 'topPairGood') return mk(38, 0, 62, 0, bgPct);
+      if (made === 'topPairWeak' || made === 'medPair' || made === 'weakPair') return mk(2, 0, 98, 0, bgPct);
+      if (draw === 'oesd' || draw === 'gutshot') return mk(24, 0, 76, 0, bgPct);
+      if (made === 'aceHigh' || made === 'overcards' || made === 'air') return mk(54, 0, 46, 0, bgPct);
+      return mk(35, 0, 65, 0, bgPct);
+    }
+
+    // =========================================================
+    // 3. FLOP FACING BET (street === 3 && facingBet > 0)
+    // =========================================================
+    if (spot.facingBet > 0) {
+      // 3a. 3-Bet Pot Facing C-Bet (IP vs OOP behave completely differently!)
+      if (is3bp) {
+        if (heroIsIP) {
+          // IP facing 33% in 3BP: float very wide, almost never raise, slow-play monsters!
+          if (made === 'monster') return mk(5, 0, 95, 0, spot.optimalSize);
+          if (made === 'strong') return mk(12, 0, 88, 0, spot.optimalSize);
+          if (made === 'topPairGood' || made === 'overpair') return mk(22, 0, 78, 0, spot.optimalSize);
+          if (made === 'topPairWeak') return mk(draw === 'bd' ? 0 : 10, 0, draw === 'bd' ? 100 : 90, 0, spot.optimalSize);
+          if (made === 'medPair') return mk(2, 0, 98, 0, spot.optimalSize);
+          if (made === 'weakPair') return mk(0, 0, isPocketPair ? 80 : 95, isPocketPair ? 20 : 5, spot.optimalSize);
+          if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return mk(10, 0, 90, 0, spot.optimalSize);
+          if (draw === 'gutshot') return mk(5, 0, 95, 0, spot.optimalSize);
+          if (made === 'aceHigh') return mk(2, 0, draw === 'bd' ? 42 : 22, draw === 'bd' ? 56 : 76, spot.optimalSize);
+          if (draw === 'bd') return mk(8, 0, 22, 70, spot.optimalSize);
+          return mk(0, 0, 0, 100, spot.optimalSize);
+        }
+        // OOP facing 33% in 3BP (e.g. CO vs BTN on QsTd6s): tighter defense vs strong 3-bet range
+        if (made === 'monster') return mk(95, 0, 5, 0, spot.optimalSize);
+        if (made === 'strong') return mk(50, 0, 50, 0, spot.optimalSize);
+        if (draw === 'comboDraw' || draw === 'nutFD') return mk(55, 0, 45, 0, spot.optimalSize);
+        if (draw === 'fd') return mk(made === 'medPair' || made === 'weakPair' ? 40 : 25, 0, made === 'medPair' || made === 'weakPair' ? 60 : 75, 0, spot.optimalSize);
+        if (made === 'overpair' || made === 'topPairGood') return mk(18, 0, 82, 0, spot.optimalSize);
+        if (made === 'topPairWeak') return mk(5, 0, 95, 0, spot.optimalSize);
+        if (draw === 'oesd') return mk(8, 0, 92, 0, spot.optimalSize);
+        if (made === 'medPair') return mk(14, 0, 65, 21, spot.optimalSize);
+        if (made === 'weakPair') {
+          if (!isPocketPair) return mk(0, 0, 100, 0, spot.optimalSize);
+          return hasFlushBlocker ? mk(10, 0, 10, 80, spot.optimalSize) : mk(0, 0, 0, 100, spot.optimalSize);
+        }
+        if (draw === 'gutshot') {
+          if (made === 'aceHigh') return mk(0, 0, 52, 48, spot.optimalSize);
+          return mk(28, 0, 10, 62, spot.optimalSize);
+        }
+        return mk(0, 0, 0, 100, spot.optimalSize);
+      }
+
+      // 3b. SRP Facing Small C-Bet (<= 50% pot) — Board-aware (Paired Low / Wet Connected / Dry High)
+      if (betPct <= 0.52 || t === 'facing-small-cbet') {
+        if (boardPaired && topRank >= 4) {
+          // Paired low/mid board (e.g. 883): Ace-high/KQ has real SDV, Trips/PP mix x/r, connected BDFD+BDSD attacks!
+          if (made === 'monster') return mk(98, 0, 2, 0, spot.optimalSize);
+          if (made === 'strong') return mk(58, 0, 42, 0, spot.optimalSize);
+          if (made === 'overpair') return mk(16, 0, 84, 0, spot.optimalSize);
+          if (made === 'medPair') return mk(isPocketPair ? 30 : 16, 0, isPocketPair ? 70 : 84, 0, spot.optimalSize);
+          if (made === 'weakPair') return mk(isPocketPair ? 48 : 20, 0, isPocketPair ? 52 : 80, 0, spot.optimalSize);
+          if (made === 'aceHigh') {
+            if (draw === 'bd') return mk(5, 0, 95, 0, spot.optimalSize);
+            if (loRank <= 4) return mk(4, 0, 96, 0, spot.optimalSize); // A-broadway pure calls
+            return mk(10, 0, 52, 38, spot.optimalSize);
+          }
+          if (made === 'overcards') {
+            if (draw === 'bd') return mk(52, 0, 48, 0, spot.optimalSize);
+            if (hiRank === 1 && loRank <= 2) return mk(2, 0, 95, 3, spot.optimalSize); // KQ calls high freq
+            return mk(10, 0, 12, 78, spot.optimalSize);
+          }
+          if (draw === 'bd') {
+            if (hasBDSD) return mk(94, 0, 6, 0, spot.optimalSize); // Connected BDFD+BDSD (97s/76s/96s) pure check-raises!
+            if (hiRank <= 1) return mk(48, 0, 52, 0, spot.optimalSize); // Kx BDFD continues 100%
+            return mk(25, 0, 12, 63, spot.optimalSize);
+          }
+          if (hasBDSD && c1.s === c2.s) return mk(75, 0, 20, 5, spot.optimalSize);
+          return mk(4, 0, 2, 94, spot.optimalSize);
+        }
+        if (isConnectedFlop && isTwoTone) {
+          // Wet connected two-tone board (e.g. J97): pair+gutshot & overcard gutshots continue 100%, pocket pairs without draw need flush blocker!
+          if (made === 'monster') return mk(75, 0, 25, 0, spot.optimalSize);
+          if (made === 'strong') return mk(20, 0, 80, 0, spot.optimalSize);
+          if (made === 'overpair' || made === 'topPairGood' || made === 'topPairWeak') return mk(10, 0, 90, 0, spot.optimalSize);
+          if (draw === 'comboDraw') return mk(55, 0, 45, 0, spot.optimalSize);
+          if (draw === 'nutFD' || draw === 'fd') return mk(25, 0, 75, 0, spot.optimalSize);
+          if (draw === 'oesd') return mk(25, 0, 75, 0, spot.optimalSize);
+          if (made === 'medPair') return mk(0, 0, 100, 0, spot.optimalSize);
+          if (made === 'weakPair') {
+            if (draw === 'gutshot') return mk(5, 0, 95, 0, spot.optimalSize); // Pair + gutshot (e.g. 88 on J97) pure calls!
+            if (!isPocketPair) return mk(hasFlushBlocker ? 12 : 0, 0, hasFlushBlocker ? 88 : 100, 0, spot.optimalSize);
+            return hasFlushBlocker ? mk(0, 0, 95, 5, spot.optimalSize) : mk(0, 0, 2, 98, spot.optimalSize);
+          }
+          if (draw === 'gutshot') {
+            if (made === 'aceHigh' || made === 'overcards') {
+              if (hasFlushBlocker) return mk(42, 0, 58, 0, spot.optimalSize);
+              return mk(5, 0, 95, 0, spot.optimalSize); // Overcard/Ace-high gutshot (AT/A8/KQ) continues 100%!
+            }
+            if (hasFlushBlocker) return mk(36, 0, 36, 28, spot.optimalSize);
+            if (hiRank < topRank) return mk(45, 0, 45, 10, spot.optimalSize); // Single overcard + gutshot (Q8/K8)
+            return mk(4, 0, 22, 74, spot.optimalSize);
+          }
+          if (made === 'aceHigh') {
+            if (hasFlushBlocker) return mk(7, 0, 15, 78, spot.optimalSize);
+            return mk(0, 0, 3, 97, spot.optimalSize);
+          }
+          return mk(0, 0, 0, 100, spot.optimalSize);
+        }
+        // Dry high board facing 33% (e.g. A94)
+        if (made === 'monster') return mk(100, 0, 0, 0, spot.optimalSize);
+        if (made === 'strong') return isTopBottomTwo ? mk(25, 0, 75, 0, spot.optimalSize) : mk(100, 0, 0, 0, spot.optimalSize);
+        if (made === 'topPairGood') return mk(10, 0, 90, 0, spot.optimalSize);
+        if (made === 'topPairWeak') return mk(0, 0, 100, 0, spot.optimalSize);
+        if (made === 'medPair' || made === 'overpair') return draw === 'bd' ? mk(10, 0, 90, 0, spot.optimalSize) : mk(0, 0, 100, 0, spot.optimalSize);
+        if (made === 'weakPair') {
+          if (isPocketPair) return mk(0, 0, 100, 0, spot.optimalSize);
+          return draw === 'bd' ? mk(40, 0, 60, 0, spot.optimalSize) : mk(20, 0, 80, 0, spot.optimalSize);
+        }
+        if (draw === 'comboDraw' || draw === 'oesd') return mk(55, 0, 45, 0, spot.optimalSize);
+        if (draw === 'gutshot') return mk(100, 0, 0, 0, spot.optimalSize);
+        if (draw === 'bd') {
+          if (hiRank === 1) return mk(5, 0, 85, 10, spot.optimalSize);
+          if (hasBDSD && hiRank >= 5) return mk(85, 0, 15, 0, spot.optimalSize);
+          if (hiRank === 2 && loRank <= 4) return mk(0, 0, 70, 30, spot.optimalSize);
+          if (hasBDSD) return mk(25, 0, 45, 30, spot.optimalSize);
+          return mk(0, 0, 10, 90, spot.optimalSize);
+        }
+        if (made === 'overcards') return mk(5, 0, 40, 55, spot.optimalSize);
+        if (hiRank === 1 && loRank <= 3) return mk(0, 0, 85, 15, spot.optimalSize);
+        return mk(0, 0, 0, 100, spot.optimalSize);
+      }
+
+      // 3c. SRP Facing Big C-Bet (>= 55% pot)
+      if (made === 'monster') return mk(75, 0, 25, 0, spot.optimalSize);
+      if (made === 'strong') return mk(45, 0, 55, 0, spot.optimalSize);
+      if (made === 'overpair' || made === 'topPairGood') return mk(5, 0, 95, 0, spot.optimalSize);
+      if (made === 'topPairWeak') return draw === 'bd' ? mk(25, 0, 75, 0, spot.optimalSize) : mk(10, 0, 90, 0, spot.optimalSize);
+      if (draw === 'comboDraw') return mk(30, 0, 70, 0, spot.optimalSize);
+      if (draw === 'nutFD' || draw === 'fd' || draw === 'oesd') {
+        if (made === 'medPair' || made === 'weakPair') return mk(20, 0, 80, 0, spot.optimalSize);
+        return mk(35, 0, 65, 0, spot.optimalSize);
       }
       if (made === 'medPair') {
-        if (draw === 'bd') return { mix: { big: 0, small: 95, call: 5, fold: 0 }, optSize: 33, ev };
-        if (isPocketPair) return { mix: { big: 0, small: 45, call: 55, fold: 0 }, optSize: 33, ev };
-        return { mix: { big: 5, small: 60, call: 35, fold: 0 }, optSize: 33, ev };
+        if (isPocketPair) return hasFlushBlocker ? mk(0, 0, 100, 0, spot.optimalSize) : mk(0, 0, 0, 100, spot.optimalSize);
+        if (hasFlushBlocker || kickerRank <= 1) return mk(5, 0, 95, 0, spot.optimalSize);
+        return mk(5, 0, 80, 15, spot.optimalSize);
       }
       if (made === 'weakPair') {
-        if (draw === 'bd') return { mix: { big: 0, small: 100, call: 0, fold: 0 }, optSize: 33, ev };
-        return { mix: { big: 0, small: 65, call: 35, fold: 0 }, optSize: 33, ev };
-      }
-      if (draw === 'gutshot' || draw === 'oesd') return { mix: { big: 10, small: 90, call: 0, fold: 0 }, optSize: 33, ev };
-      if (draw === 'bd') {
-        if (hiRank <= 2) return { mix: { big: 5, small: 45, call: 50, fold: 0 }, optSize: 33, ev };
-        return { mix: { big: 15, small: 60, call: 25, fold: 0 }, optSize: 33, ev };
-      }
-      if (hiRank <= 2) return { mix: { big: 0, small: 55, call: 45, fold: 0 }, optSize: 33, ev };
-      return { mix: { big: 5, small: 75, call: 20, fold: 0 }, optSize: 33, ev };
-    }
-    if (t === 'paired-low') {
-      if (made === 'monster') return { mix: { big: 0, small: 100, call: 0, fold: 0 }, optSize: 30, ev };
-      if (made === 'strong') return { mix: { big: 0, small: 80, call: 20, fold: 0 }, optSize: 30, ev };
-      if (made === 'overpair') return { mix: { big: 0, small: 35, call: 65, fold: 0 }, optSize: 30, ev };
-      if (made === 'medPair') {
-        return !isPocketPair
-          ? { mix: { big: 0, small: 75, call: 25, fold: 0 }, optSize: 30, ev }
-          : { mix: { big: 0, small: 65, call: 35, fold: 0 }, optSize: 30, ev };
-      }
-      if (made === 'weakPair') return { mix: { big: 0, small: 55, call: 45, fold: 0 }, optSize: 30, ev };
-      if (made === 'aceHigh') {
-        return draw === 'bd'
-          ? { mix: { big: 0, small: 25, call: 75, fold: 0 }, optSize: 30, ev }
-          : { mix: { big: 0, small: 45, call: 55, fold: 0 }, optSize: 30, ev };
-      }
-      if (made === 'overcards') {
-        return draw === 'bd'
-          ? { mix: { big: 0, small: 35, call: 65, fold: 0 }, optSize: 30, ev }
-          : { mix: { big: 0, small: 40, call: 60, fold: 0 }, optSize: 30, ev };
-      }
-      if (hiRank <= 2) return { mix: { big: 0, small: 60, call: 40, fold: 0 }, optSize: 30, ev };
-      return { mix: { big: 0, small: 55, call: 45, fold: 0 }, optSize: 30, ev };
-    }
-    if (t === 'wet-dynamic') {
-      if (made === 'monster') return { mix: { big: 85, small: 15, call: 0, fold: 0 }, optSize: 75, ev };
-      if (made === 'strong') return { mix: { big: 80, small: 20, call: 0, fold: 0 }, optSize: 75, ev };
-      if (made === 'overpair') return { mix: { big: 85, small: 15, call: 0, fold: 0 }, optSize: 75, ev };
-      if (made === 'topPairGood') {
-        return draw === 'bd'
-          ? { mix: { big: 90, small: 10, call: 0, fold: 0 }, optSize: 75, ev }
-          : { mix: { big: 65, small: 15, call: 20, fold: 0 }, optSize: 75, ev };
-      }
-      if (made === 'topPairWeak') {
-        return draw === 'bd'
-          ? { mix: { big: 65, small: 30, call: 5, fold: 0 }, optSize: 75, ev }
-          : { mix: { big: 50, small: 15, call: 35, fold: 0 }, optSize: 75, ev };
-      }
-      if (draw === 'comboDraw') return { mix: { big: 80, small: 20, call: 0, fold: 0 }, optSize: 75, ev };
-      if (draw === 'nutFD') return { mix: { big: 75, small: 20, call: 5, fold: 0 }, optSize: 75, ev };
-      if (draw === 'oesd') return { mix: { big: 70, small: 20, call: 10, fold: 0 }, optSize: 75, ev };
-      if (draw === 'fd') {
-        if (made === 'weakPair' || made === 'medPair') return { mix: { big: 50, small: 35, call: 15, fold: 0 }, optSize: 75, ev };
-        if (hiRank <= 2) return { mix: { big: 65, small: 20, call: 15, fold: 0 }, optSize: 75, ev };
-        return { mix: { big: 45, small: 15, call: 40, fold: 0 }, optSize: 75, ev };
-      }
-      if (made === 'medPair') {
-        if (draw === 'bd') return { mix: { big: 50, small: 30, call: 20, fold: 0 }, optSize: 75, ev };
-        if (hasFlushBlocker) return { mix: { big: 45, small: 25, call: 30, fold: 0 }, optSize: 75, ev };
-        return { mix: { big: 20, small: 20, call: 60, fold: 0 }, optSize: 75, ev };
-      }
-      if (made === 'weakPair') {
-        if (hasFlushBlocker) return { mix: { big: 40, small: 20, call: 40, fold: 0 }, optSize: 75, ev };
-        return { mix: { big: 5, small: 10, call: 85, fold: 0 }, optSize: 75, ev };
+        if (isPocketPair) return mk(0, 0, 0, 100, spot.optimalSize);
+        if (draw === 'bd') return mk(25, 0, 75, 0, spot.optimalSize);
+        return mk(15, 0, 65, 20, spot.optimalSize);
       }
       if (draw === 'gutshot') {
-        return made === 'aceHigh'
-          ? { mix: { big: 45, small: 20, call: 35, fold: 0 }, optSize: 75, ev }
-          : { mix: { big: 60, small: 10, call: 30, fold: 0 }, optSize: 75, ev };
+        if (hasFlushBlocker || (c1.s === c2.s && board.some(b => b.s === c1.s))) return mk(35, 0, 65, 0, spot.optimalSize);
+        if (made === 'overcards') return mk(15, 0, 30, 55, spot.optimalSize);
+        return mk(0, 0, 5, 95, spot.optimalSize);
       }
-      if (draw === 'bd') {
-        return made === 'aceHigh'
-          ? { mix: { big: 50, small: 0, call: 50, fold: 0 }, optSize: 75, ev }
-          : { mix: { big: 65, small: 10, call: 25, fold: 0 }, optSize: 75, ev };
-      }
-      if (hasFlushBlocker) return { mix: { big: 75, small: 15, call: 10, fold: 0 }, optSize: 75, ev };
-      return { mix: { big: 20, small: 25, call: 55, fold: 0 }, optSize: 75, ev };
-    }
-    if (t === 'low-connected') {
-      if (made === 'monster') return { mix: { big: 15, small: 60, call: 25, fold: 0 }, optSize: 33, ev };
-      if (made === 'strong') return { mix: { big: 0, small: 30, call: 70, fold: 0 }, optSize: 33, ev };
-      if (made === 'overpair') {
-        if (draw === 'oesd' || draw === 'gutshot') return { mix: { big: 10, small: 55, call: 35, fold: 0 }, optSize: 33, ev };
-        return { mix: { big: 5, small: 30, call: 65, fold: 0 }, optSize: 33, ev };
-      }
-      if (draw === 'comboDraw') {
-        return made === 'aceHigh'
-          ? { mix: { big: 20, small: 60, call: 20, fold: 0 }, optSize: 33, ev }
-          : { mix: { big: 10, small: 45, call: 45, fold: 0 }, optSize: 33, ev };
-      }
-      if (draw === 'nutFD' || draw === 'fd') {
-        return made === 'overcards'
-          ? { mix: { big: 10, small: 50, call: 40, fold: 0 }, optSize: 33, ev }
-          : { mix: { big: 10, small: 35, call: 55, fold: 0 }, optSize: 33, ev };
-      }
-      if (made === 'weakPair') {
-        if (!isPocketPair) return { mix: { big: 0, small: 70, call: 30, fold: 0 }, optSize: 33, ev };
-        if (draw === 'gutshot') return { mix: { big: 0, small: 0, call: 100, fold: 0 }, optSize: 33, ev };
-        if (draw === 'oesd') return { mix: { big: 0, small: 25, call: 75, fold: 0 }, optSize: 33, ev };
-        return { mix: { big: 0, small: 40, call: 60, fold: 0 }, optSize: 33, ev };
-      }
-      if (draw === 'oesd' || made === 'topPairGood' || made === 'topPairWeak') return { mix: { big: 10, small: 35, call: 55, fold: 0 }, optSize: 33, ev };
       if (made === 'aceHigh') {
-        if (draw === 'gutshot' || draw === 'bd') return { mix: { big: 0, small: 15, call: 85, fold: 0 }, optSize: 33, ev };
-        return { mix: { big: 5, small: 30, call: 65, fold: 0 }, optSize: 33, ev };
+        if (hasNutFlushBlocker && loRank <= 3) return mk(5, 0, 95, 0, spot.optimalSize);
+        return mk(0, 0, 0, 100, spot.optimalSize);
       }
-      if (made === 'overcards') return { mix: { big: 10, small: 35, call: 55, fold: 0 }, optSize: 33, ev };
-      return { mix: { big: 5, small: 25, call: 70, fold: 0 }, optSize: 33, ev };
+      return mk(0, 0, 0, 100, spot.optimalSize);
     }
-    if (t === 'monotone') {
-      if (made === 'monster') return { mix: { big: 50, small: 30, call: 20, fold: 0 }, optSize: 75, ev };
-      if (made === 'strong') return { mix: { big: 30, small: 30, call: 40, fold: 0 }, optSize: 75, ev };
-      if (made === 'overpair') {
-        return (draw === 'nutFD' || draw === 'fd')
-          ? { mix: { big: 45, small: 55, call: 0, fold: 0 }, optSize: 30, ev }
-          : { mix: { big: 40, small: 10, call: 50, fold: 0 }, optSize: 75, ev };
+
+    // =========================================================
+    // 4. 3-BET POT FLOP C-BET (street === 3 && is3bp)
+    // =========================================================
+    if (is3bp) {
+      // 4a. Low connected 3BP (e.g. 874) -> Caller smashes board, 3-bettor checks ~85%!
+      if (isLowBoard && (isConnectedFlop || isTwoTone)) {
+        if (made === 'monster' || made === 'strong') return mk(5, 35, 60, 0, 33);
+        if (made === 'overpair') return mk(2, 14, 84, 0, 33);
+        if (made === 'overcards') return mk(2, hasFlushBlocker ? 30 : 12, hasFlushBlocker ? 68 : 86, 0, 33);
+        if (made === 'aceHigh') return mk(1, hasFlushBlocker ? 15 : 5, hasFlushBlocker ? 84 : 94, 0, 33);
+        if (draw === 'fd' || draw === 'comboDraw') return mk(2, 22, 76, 0, 33);
+        return mk(1, 15, 84, 0, 33);
       }
-      if (made === 'topPairGood') {
-        return (draw === 'nutFD' || draw === 'fd')
-          ? { mix: { big: 5, small: 30, call: 65, fold: 0 }, optSize: 30, ev }
-          : { mix: { big: 45, small: 15, call: 40, fold: 0 }, optSize: 75, ev };
+      // 4b. OOP Dynamic Mid/J/Q-High Two-Tone 3BP (e.g. Js9s5d) -> Polar BIG or check
+      if (!heroIsIP && topRank >= 2 && isTwoTone) {
+        if (made === 'overpair') return mk(91, 1, 8, 0, 75);
+        if (made === 'topPairGood') return mk(hasFlushBlocker ? 45 : 78, hasFlushBlocker ? 25 : 4, hasFlushBlocker ? 30 : 18, 0, 75);
+        if (made === 'monster') return mk(30, 20, 50, 0, 75);
+        if (made === 'strong') return mk(70, 10, 20, 0, 75);
+        if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd') return mk(72, 6, 22, 0, 75);
+        if (draw === 'gutshot') return mk(78, 8, 14, 0, 75);
+        if (made === 'weakPair' || made === 'medPair') return mk(55, 10, 35, 0, 75);
+        if (made === 'aceHigh') {
+          if (hasFlushBlocker) return mk(75, 6, 19, 0, 75);
+          if (draw === 'bd') return mk(50, 6, 44, 0, 75);
+          return mk(15, 4, 81, 0, 75);
+        }
+        if (draw === 'oesd') return mk(22, 20, 58, 0, 75);
+        return mk(45, 10, 45, 0, 75);
       }
+      // 4c. Dry K-High OOP Low-SPR 3BP (e.g. BB vs BTN on Ks9d4c, SPR <= 4.2) -> Heavy BIG range bet
+      if (!heroIsIP && topRank === 1 && !isTwoTone && spr <= 4.2) {
+        if (made === 'monster') return mk(45, 55, 0, 0, 33);
+        if (made === 'medPair') return mk(isPocketPair ? 68 : 42, isPocketPair ? 32 : 58, 0, 0, 75);
+        if (made === 'overpair' || made === 'topPairGood') return mk(96, 4, 0, 0, 75);
+        if (draw === 'gutshot' || draw === 'bd') return mk(88, 12, 0, 0, 75);
+        return mk(80, 20, 0, 0, 75);
+      }
+      // 4d. K-High IP 3BP (e.g. CO vs LJ on KdTs4d) -> Pure small range-bet
+      if (heroIsIP && topRank === 1) {
+        return mk(1, 99, 0, 0, 33);
+      }
+      // 4e. Ace-High 3BP (IP or OOP, e.g. AsJd5c / Ah8d3c) -> ~99% range-bet mixing ~25-35% big + ~65-75% small
+      if (topRank === 0) {
+        if (made === 'topPairGood') return mk(48, 52, 0, 0, 33);
+        if (made === 'monster' || made === 'strong') return mk(12, 86, 2, 0, 33);
+        if (made === 'topPairWeak') return mk(10, 88, 2, 0, 33);
+        if (made === 'medPair' || made === 'weakPair') return mk(isPocketPair ? 8 : 25, isPocketPair ? 90 : 73, 2, 0, 33);
+        if (draw === 'gutshot') return mk(38, 62, 0, 0, 33);
+        return mk(32, 66, 2, 0, 33);
+      }
+      // Default 3BP mid-board fallback
+      return mk(35, 45, 20, 0, 33);
+    }
+
+    // =========================================================
+    // 5. SRP FLOP C-BET (street === 3 && !is3bp) — Board-geometry driven
+    // =========================================================
+
+    // 5a. Monotone Flops (3 of a suit on flop)
+    if (isMonotoneFlop || t === 'monotone') {
+      if (made === 'monster') return mk(50, 30, 20, 0, 75);
+      if (made === 'strong') return mk(30, 30, 40, 0, 75);
+      if (made === 'overpair') return (draw === 'nutFD' || draw === 'fd') ? mk(45, 55, 0, 0, 30) : mk(40, 10, 50, 0, 75);
+      if (made === 'topPairGood') return (draw === 'nutFD' || draw === 'fd') ? mk(5, 30, 65, 0, 30) : mk(45, 15, 40, 0, 75);
       if (made === 'topPairWeak') {
-        if (draw === 'nutFD' || draw === 'fd') return { mix: { big: 0, small: 20, call: 80, fold: 0 }, optSize: 30, ev };
-        if (kickerRank <= 5) return { mix: { big: 30, small: 35, call: 35, fold: 0 }, optSize: 30, ev };
-        return { mix: { big: 0, small: 5, call: 95, fold: 0 }, optSize: 30, ev };
+        if (draw === 'nutFD' || draw === 'fd') return mk(0, 20, 80, 0, 30);
+        if (kickerRank <= 5) return mk(30, 35, 35, 0, 30);
+        return mk(0, 5, 95, 0, 30);
       }
       if (made === 'medPair') {
-        if (isPocketPair && draw === 'none') return { mix: { big: 0, small: 5, call: 95, fold: 0 }, optSize: 30, ev };
-        if (isPocketPair) return { mix: { big: 0, small: 35, call: 65, fold: 0 }, optSize: 30, ev };
-        if (draw === 'nutFD' || draw === 'fd') return { mix: { big: 0, small: 10, call: 90, fold: 0 }, optSize: 30, ev };
-        return { mix: { big: 15, small: 25, call: 60, fold: 0 }, optSize: 30, ev };
+        if (isPocketPair && draw === 'none') return mk(0, 5, 95, 0, 30);
+        if (isPocketPair) return mk(0, 35, 65, 0, 30);
+        if (draw === 'nutFD' || draw === 'fd') return mk(0, 10, 90, 0, 30);
+        return mk(15, 25, 60, 0, 30);
       }
       if (made === 'weakPair') {
-        if (!isPocketPair && draw === 'none') return { mix: { big: 50, small: 20, call: 30, fold: 0 }, optSize: 75, ev };
-        return { mix: { big: 10, small: 5, call: 85, fold: 0 }, optSize: 75, ev };
+        if (!isPocketPair && draw === 'none') return mk(50, 20, 30, 0, 75);
+        return mk(10, 5, 85, 0, 75);
       }
-      if (draw === 'nutFD' || draw === 'comboDraw') return { mix: { big: 60, small: 25, call: 15, fold: 0 }, optSize: 75, ev };
+      if (draw === 'nutFD' || draw === 'comboDraw') return mk(60, 25, 15, 0, 75);
+      if (draw === 'fd') return made === 'aceHigh' ? mk(15, 10, 75, 0, 75) : mk(35, 30, 35, 0, 75);
+      if (made === 'aceHigh') return mk(15, 15, 70, 0, 75);
+      if (hiRank <= 2) return mk(15, 20, 65, 0, 30);
+      return mk(30, 20, 50, 0, 75);
+    }
+
+    // 5b. High Paired Boards (AAx, KKx, QQx) -> ~95% small range c-bet!
+    if (boardPaired && pairedRank >= 0 && pairedRank <= 2) {
+      if (made === 'monster' || made === 'strong') return mk(0, 100, 0, 0, 33);
+      if (made === 'overpair') return mk(0, 88, 12, 0, 33);
+      if (made === 'aceHigh' && draw === 'bd') return mk(0, 88, 12, 0, 33);
+      return mk(0, 96, 4, 0, 33);
+    }
+
+    // 5c. Low/Mid Paired Boards (JJx–22x, e.g. 994)
+    if (boardPaired || t === 'paired-low') {
+      if (made === 'monster') return mk(0, 100, 0, 0, 30);
+      if (made === 'strong') return mk(0, 80, 20, 0, 30);
+      if (made === 'overpair') return mk(0, 35, 65, 0, 30);
+      if (made === 'medPair') return !isPocketPair ? mk(0, 75, 25, 0, 30) : mk(0, 65, 35, 0, 30);
+      if (made === 'weakPair') return mk(0, 55, 45, 0, 30);
+      if (made === 'aceHigh') return draw === 'bd' ? mk(0, 25, 75, 0, 30) : mk(0, 45, 55, 0, 30);
+      if (made === 'overcards') return draw === 'bd' ? mk(0, 35, 65, 0, 30) : mk(0, 40, 60, 0, 30);
+      if (hiRank <= 2) return mk(0, 60, 40, 0, 30);
+      return mk(0, 55, 45, 0, 30);
+    }
+
+    // 5d. OOP SRP C-Bet (e.g. SB vs BB on AdTc6d) -> Polar BIG + Small mix, check weak air
+    if (!heroIsIP) {
+      if (made === 'monster' || made === 'strong') return mk(70, 25, 5, 0, 75);
+      if (made === 'overpair' || made === 'topPairGood') return mk(hasFlushBlocker ? 80 : 68, hasFlushBlocker ? 12 : 22, hasFlushBlocker ? 8 : 10, 0, 75);
+      if (made === 'topPairWeak') return mk(hasFlushBlocker ? 18 : 32, 38, hasFlushBlocker ? 44 : 30, 0, 33);
+      if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd' || draw === 'oesd' || draw === 'gutshot') return mk(62, 24, 14, 0, 75);
+      if (made === 'medPair') {
+        if (isPocketPair) return mk(0, 38, 62, 0, 33);
+        return mk(hasFlushBlocker ? 28 : 12, hasFlushBlocker ? 46 : 60, hasFlushBlocker ? 26 : 28, 0, 33);
+      }
+      if (made === 'weakPair') {
+        if (hasFlushBlocker) return mk(64, 20, 16, 0, 75);
+        return mk(12, 38, 50, 0, 33);
+      }
+      return mk(5, 35, 60, 0, 33);
+    }
+
+    // 5e. Low Rainbow Unconnected (e.g. 8s5d2c) -> Overpairs & overcards bet heavy polar (~45% big / 33% small)
+    if (isLowBoard && maxBoardSuit === 1 && boardSpan3 >= 5) {
+      if (made === 'monster' || made === 'strong') return mk(72, 28, 0, 0, 75);
+      if (made === 'overpair' || made === 'topPairGood' || made === 'topPairWeak') return mk(56, 35, 9, 0, 75);
+      if (draw === 'gutshot' || draw === 'oesd') return mk(60, 36, 4, 0, 75);
+      if (made === 'medPair') return mk(isPocketPair ? 30 : 50, 38, isPocketPair ? 32 : 12, 0, 75);
+      if (made === 'weakPair') return mk(22, 42, 36, 0, 33);
+      if (made === 'overcards') return mk(52, 27, 21, 0, 75);
+      if (made === 'aceHigh') return draw === 'bd' ? mk(18, 48, 34, 0, 33) : mk(31, 38, 31, 0, 33);
+      return mk(40, 35, 25, 0, 75);
+    }
+
+    // 5f. Low Connected Flop (e.g. 7c6c5d) -> High check frequency (~57%), mostly small when betting
+    if (isLowBoard || t === 'low-connected') {
+      if (made === 'monster') return mk(15, 60, 25, 0, 33);
+      if (made === 'strong') return mk(0, 30, 70, 0, 33);
+      if (made === 'overpair') return (draw === 'oesd' || draw === 'gutshot') ? mk(10, 55, 35, 0, 33) : mk(5, 30, 65, 0, 33);
+      if (draw === 'comboDraw') return made === 'aceHigh' ? mk(20, 60, 20, 0, 33) : mk(10, 45, 45, 0, 33);
+      if (draw === 'nutFD' || draw === 'fd') return made === 'overcards' ? mk(10, 50, 40, 0, 33) : mk(10, 35, 55, 0, 33);
+      if (made === 'weakPair') {
+        if (!isPocketPair) return mk(0, 70, 30, 0, 33);
+        if (draw === 'gutshot') return mk(0, 0, 100, 0, 33);
+        if (draw === 'oesd') return mk(0, 25, 75, 0, 33);
+        return mk(0, 40, 60, 0, 33);
+      }
+      if (draw === 'oesd' || made === 'topPairGood' || made === 'topPairWeak') return mk(10, 35, 55, 0, 33);
+      if (made === 'aceHigh') return (draw === 'gutshot' || draw === 'bd') ? mk(0, 15, 85, 0, 33) : mk(5, 30, 65, 0, 33);
+      if (made === 'overcards') return mk(10, 35, 55, 0, 33);
+      return mk(5, 25, 70, 0, 33);
+    }
+
+    // 5g. Dry King-High Rainbow (e.g. Kc7d2s) -> ~98% pure small range-bet
+    if (topRank === 1 && maxBoardSuit === 1 && boardSpan3 >= 8) {
+      return mk(0, 98, 2, 0, 33);
+    }
+
+    // 5h. Dry Ace/High Rainbow (e.g. As7d2c)
+    if ((topRank <= 1 && maxBoardSuit === 1 && boardSpan3 >= 7) || t === 'dry-high') {
+      if (made === 'monster') return mk(15, 85, 0, 0, 33);
+      if (made === 'strong') return mk(10, 90, 0, 0, 33);
+      if (made === 'topPairGood') return draw === 'bd' ? mk(5, 95, 0, 0, 33) : mk(10, 65, 25, 0, 33);
+      if (made === 'topPairWeak') return draw === 'bd' ? mk(0, 95, 5, 0, 33) : mk(0, 55, 45, 0, 33);
+      if (made === 'medPair') {
+        if (draw === 'bd') return mk(0, 95, 5, 0, 33);
+        if (isPocketPair) return mk(0, 45, 55, 0, 33);
+        return mk(5, 60, 35, 0, 33);
+      }
+      if (made === 'weakPair') return draw === 'bd' ? mk(0, 100, 0, 0, 33) : mk(0, 65, 35, 0, 33);
+      if (draw === 'gutshot' || draw === 'oesd') return mk(10, 90, 0, 0, 33);
+      if (draw === 'bd') return hiRank <= 2 ? mk(5, 45, 50, 0, 33) : mk(15, 60, 25, 0, 33);
+      if (hiRank <= 2) return mk(0, 55, 45, 0, 33);
+      return mk(5, 75, 20, 0, 33);
+    }
+
+    // 5i. Wet Dynamic Two-Tone (e.g. JsTs6h, Qh9h4c, AsQsJh)
+    if (isTwoTone || t === 'wet-dynamic') {
+      const hiConnBoost = (topRank <= 1 && boardSpan3 <= 4) ? 10 : 0;
+      if (made === 'monster') return mk(85, 15, 0, 0, 75);
+      if (made === 'strong') return mk(80, 20, 0, 0, 75);
+      if (made === 'overpair') return mk(85, 15, 0, 0, 75);
+      if (made === 'topPairGood') return draw === 'bd' ? mk(90, 10, 0, 0, 75) : mk(65 + hiConnBoost, 15, 20 - hiConnBoost, 0, 75);
+      if (made === 'topPairWeak') return draw === 'bd' ? mk(65, 30, 5, 0, 75) : mk(50, 15, 35, 0, 75);
+      if (draw === 'comboDraw') return mk(80, 20, 0, 0, 75);
+      if (draw === 'nutFD') return mk(75, 20, 5, 0, 75);
+      if (draw === 'oesd') return mk(70, 20, 10, 0, 75);
       if (draw === 'fd') {
-        if (made === 'aceHigh') return { mix: { big: 15, small: 10, call: 75, fold: 0 }, optSize: 75, ev };
-        return { mix: { big: 35, small: 30, call: 35, fold: 0 }, optSize: 75, ev };
+        if (made === 'weakPair' || made === 'medPair') return mk(50, 35, 15, 0, 75);
+        if (hiRank <= 2) return mk(65, 20, 15, 0, 75);
+        return mk(45, 15, 40, 0, 75);
       }
-      if (made === 'aceHigh') return { mix: { big: 15, small: 15, call: 70, fold: 0 }, optSize: 75, ev };
-      if (hiRank <= 2) return { mix: { big: 15, small: 20, call: 65, fold: 0 }, optSize: 30, ev };
-      return { mix: { big: 30, small: 20, call: 50, fold: 0 }, optSize: 75, ev };
+      if (made === 'medPair') {
+        if (draw === 'bd') return mk(50, 30, 20, 0, 75);
+        if (hasFlushBlocker) return mk(45, 25, 30, 0, 75);
+        return mk(20, 20, 60, 0, 75);
+      }
+      if (made === 'weakPair') return hasFlushBlocker ? mk(40, 20, 40, 0, 75) : mk(5, 10, 85, 0, 75);
+      if (draw === 'gutshot') return made === 'aceHigh' ? mk(45 + hiConnBoost, 20, 35 - hiConnBoost, 0, 75) : mk(60, 10, 30, 0, 75);
+      if (draw === 'bd') return made === 'aceHigh' ? mk(50, 0, 50, 0, 75) : mk(65, 10, 25, 0, 75);
+      if (hasFlushBlocker) return mk(75, 15, 10, 0, 75);
+      return mk(20 + hiConnBoost, 25, 55 - hiConnBoost, 0, 75);
     }
-    // broadway-dynamic (pure polar ~70% big bet or check)
-    if (made === 'monster' || made === 'strong' || made === 'overpair') return { mix: { big: 100, small: 0, call: 0, fold: 0 }, optSize: 70, ev };
-    if (made === 'topPairGood') {
-      return draw === 'bd'
-        ? { mix: { big: 100, small: 0, call: 0, fold: 0 }, optSize: 70, ev }
-        : { mix: { big: 75, small: 0, call: 25, fold: 0 }, optSize: 70, ev };
-    }
-    if (made === 'topPairWeak') {
-      return draw === 'bd'
-        ? { mix: { big: 45, small: 0, call: 55, fold: 0 }, optSize: 70, ev }
-        : { mix: { big: 30, small: 0, call: 70, fold: 0 }, optSize: 70, ev };
-    }
-    if (draw === 'oesd' || draw === 'gutshot') return { mix: { big: 70, small: 0, call: 30, fold: 0 }, optSize: 70, ev };
-    if (made === 'medPair') {
-      return draw === 'bd'
-        ? { mix: { big: 25, small: 0, call: 75, fold: 0 }, optSize: 70, ev }
-        : { mix: { big: 15, small: 0, call: 85, fold: 0 }, optSize: 70, ev };
-    }
+
+    // 5j. Broadway Dynamic Rainbow (e.g. KsQh8d — pure polar ~70% big bet or check)
+    if (made === 'monster' || made === 'strong' || made === 'overpair') return mk(100, 0, 0, 0, 70);
+    if (made === 'topPairGood') return draw === 'bd' ? mk(100, 0, 0, 0, 70) : mk(75, 0, 25, 0, 70);
+    if (made === 'topPairWeak') return draw === 'bd' ? mk(45, 0, 55, 0, 70) : mk(30, 0, 70, 0, 70);
+    if (draw === 'oesd' || draw === 'gutshot') return mk(70, 0, 30, 0, 70);
+    if (made === 'medPair') return draw === 'bd' ? mk(25, 0, 75, 0, 70) : mk(15, 0, 85, 0, 70);
     if (made === 'weakPair') {
-      if (draw === 'bd') return { mix: { big: 45, small: 0, call: 55, fold: 0 }, optSize: 70, ev };
-      // Pocket pairs between 2nd & 3rd board card (e.g. JJ/TT on KQ8) check pure; tiny pairs below the board (22-77) mix polar protection/bluffs
-      if (isPocketPair && !isBelowBoard) return { mix: { big: 0, small: 0, call: 100, fold: 0 }, optSize: 70, ev };
-      if (isPocketPair && isBelowBoard) {
-        return hiRank >= 10
-          ? { mix: { big: 75, small: 0, call: 25, fold: 0 }, optSize: 70, ev }
-          : { mix: { big: 25, small: 0, call: 75, fold: 0 }, optSize: 70, ev };
-      }
-      return { mix: { big: 15, small: 0, call: 85, fold: 0 }, optSize: 70, ev };
+      if (draw === 'bd') return mk(45, 0, 55, 0, 70);
+      if (isPocketPair && !isBelowBoard) return mk(0, 0, 100, 0, 70);
+      if (isPocketPair && isBelowBoard) return hiRank >= 10 ? mk(75, 0, 25, 0, 70) : mk(25, 0, 75, 0, 70);
+      return mk(15, 0, 85, 0, 70);
     }
-    if (made === 'aceHigh') {
-      return draw === 'bd'
-        ? { mix: { big: 70, small: 0, call: 30, fold: 0 }, optSize: 70, ev }
-        : { mix: { big: 15, small: 0, call: 85, fold: 0 }, optSize: 70, ev };
-    }
-    if (draw === 'bd') return { mix: { big: 50, small: 0, call: 50, fold: 0 }, optSize: 70, ev };
-    return { mix: { big: 35, small: 0, call: 65, fold: 0 }, optSize: 70, ev };
+    if (made === 'aceHigh') return draw === 'bd' ? mk(70, 0, 30, 0, 70) : mk(15, 0, 85, 0, 70);
+    if (draw === 'bd') return mk(50, 0, 50, 0, 70);
+    return mk(35, 0, 65, 0, 70);
   }
 
   function buildPostflopMatrix(spot) {
