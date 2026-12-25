@@ -1877,7 +1877,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.9 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Math &amp; Copy Verified)</div>
+  <div class="version-foot" id="versionFoot">v2.10 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Exact Stack Caps &amp; Live Re-Grade)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -2948,7 +2948,30 @@
             sp.matrix = buildPostflopMatrix(sp);
             if (state.spot && state.spot.id === spotId && state.heroCards && state.heroCards.length === 2) {
               state.heroEval = postflopStrategyForCardPair(sp, state.heroCards[0], state.heroCards[1]);
-              renderAll();
+              if (state.answered) {
+                if (state.revealedOnly) {
+                  const curve = computeSizingCurve(sp, state.heroEval);
+                  const optPt = curve.points.find(p => p.isOptimal);
+                  state.selectedAction = optPt.action;
+                  if (optPt.action === 'bet') state.sliderVal = optPt.sizeVal;
+                  renderAll();
+                  populateBreakdownPanel({
+                    curve, userAction: optPt.action, userSizeVal: optPt.sizeVal, userEv: optPt.ev,
+                    evLoss: 0, isSolution: true, isGood: true, isClose: false, sizingDeltaNote: '', userIsEstimated: false
+                  });
+                } else if (state.lastGradeSnap && state.lastGradeSnap.spotId === spotId && state.lastGradeSnap.handNumber === state.handNumber && !state.lastGradeSnap.wasExact) {
+                  state.stats = { ...state.lastGradeSnap.prevStats };
+                  if (state.sessionLog.length && state.sessionLog[state.sessionLog.length - 1].spotId === spotId) {
+                    state.sessionLog.pop();
+                  }
+                  state.lastGradeSnap.wasExact = true;
+                  applyGradedSubmission(sp, state.lastGradeSnap.action, state.lastGradeSnap.sliderVal);
+                } else {
+                  renderAll();
+                }
+              } else {
+                renderAll();
+              }
             }
           }
         }
@@ -2972,7 +2995,9 @@
         const pR1 = row[7], pR2 = row[8], evR1 = row[9] / 100, evR2 = row[10] / 100;
         const r1 = { size: pack.rSizes[0], isAllIn: !!(pack.rAllIn && pack.rAllIn[0]), p: pR1, ev: evR1 };
         const r2 = { size: pack.rSizes[1], isAllIn: !!(pack.rAllIn && pack.rAllIn[1]), p: pR2, ev: evR2 };
-        const bestR = (r2.p > r1.p || (r2.p === r1.p && r2.ev >= r1.ev)) ? r2 : r1;
+        const bestR = Math.abs(r2.ev - r1.ev) <= 0.025
+          ? (r2.p >= r1.p ? r2 : r1)
+          : (r2.ev > r1.ev ? r2 : r1);
         return {
           mix: { big, small: 0, call, fold },
           optSize: bestR.size,
@@ -3735,8 +3760,8 @@
       texture: 'facing-small-cbet', textureLabel: 'Facing 33% C-Bet',
       title: 'BB vs BTN · Facing 33% C-Bet', sub: 'SRP · BB (OOP) vs BTN 1.8bb bet',
       heroPos: 'BB', villainPos: 'BTN', reachSpotId: 'bb_vs_btn', reachAction: 'call',
-      board: ['Ah','9s','4d'], pot: 5.5, facingBet: 1.8, toCall: 1.8, optimalSize: 8.5, sizeUnit: 'xr_bb',
-      sliderMin: 4.5, sliderMax: 15.0, sliderStep: 0.5, presets: [5.5, 7.0, 8.5, 10.5, 12.5],
+      board: ['Ah','9s','4d'], pot: 5.5, facingBet: 1.8, toCall: 1.8, optimalSize: 8.6, sizeUnit: 'xr_bb',
+      sliderMin: 4.5, sliderMax: 15.0, sliderStep: 0.1, presets: [5.5, 7.0, 8.6, 10.5, 12.5],
       labels: { big: 'Raise ~8.5bb', call: 'Call 1.8bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Bet', SB: 'Fold' },
       note: 'Facing a 33% pot c-bet (1.8bb into 5.5bb), pot odds require only 20% equity and MDF is 75%! Defend wide with pairs, gutshots, and backdoors; check-raise ~75% pot (~8.5bb) polarized with sets, top-two, gutshots, and connected BDFD bluffs.'
@@ -3756,8 +3781,8 @@
         ['AKo', { big: 100 }], ['AQo', { big: 55, call: 45 }], ['AJo-A9o', { call: 100 }], ['A8o', { call: 65 }],
         ['KQo-KTo', { call: 100 }], ['K9o', { call: 60 }], ['QJo-QTo', { call: 100 }], ['Q9o', { call: 55 }], ['JTo', { call: 100 }], ['T9o', { call: 75 }]
       ]),
-      board: ['Ts','8d','5s'], pot: 5.5, facingBet: 4.1, toCall: 4.1, optimalSize: 14.5, sizeUnit: 'xr_bb',
-      sliderMin: 9.0, sliderMax: 24.0, sliderStep: 0.5, presets: [10.0, 12.0, 14.5, 17.5, 21.0],
+      board: ['Ts','8d','5s'], pot: 5.5, facingBet: 4.1, toCall: 4.1, optimalSize: 14.4, sizeUnit: 'xr_bb',
+      sliderMin: 9.0, sliderMax: 24.0, sliderStep: 0.1, presets: [10.0, 12.0, 14.4, 17.5, 21.0],
       labels: { big: 'Raise ~14.5bb', call: 'Call 4.1bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Bet', BTN: 'Fold', SB: 'Fold' },
       note: 'Facing a large 75% pot bet (4.1bb into 5.5bb), fold low 2-out pocket pairs (22–77) and brick-suit gutshots/Ace-highs. Continue live-kicker bottom pair (5x), solid pairs/draws, and gutshots or A♠Jx holding a flush-suit blocker (♠); check-raise ~75% pot (~14.5bb) with sets and strong draws.'
@@ -3802,8 +3827,8 @@
       texture: 'facing-small-cbet', textureLabel: '3BP · vs 33% C-Bet',
       title: '3BP · CO vs BTN 33% C-Bet (Q♠T♦6♠)', sub: '3-Bet Pot · CO (OOP) Facing 5.5bb Bet · SPR 5.6',
       heroPos: 'CO', villainPos: 'BTN', reachSpotId: 'co_vs_btn_3bet', reachAction: 'call',
-      board: ['Qs','Td','6s'], pot: 16.5, effStack: 92.5, facingBet: 5.5, toCall: 5.5, optimalSize: 26.0, sizeUnit: 'xr_bb',
-      sliderMin: 11.0, sliderMax: 42.0, sliderStep: 0.5, presets: [14.0, 18.0, 22.0, 26.0, 34.0],
+      board: ['Qs','Td','6s'], pot: 16.5, effStack: 92.5, facingBet: 5.5, toCall: 5.5, optimalSize: 25.9, sizeUnit: 'xr_bb',
+      sliderMin: 11.0, sliderMax: 42.0, sliderStep: 0.1, presets: [14.0, 18.0, 22.0, 25.9, 34.0],
       labels: { big: 'Raise ~26bb', call: 'Call 5.5bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', BTN: 'Bet', SB: 'Fold', BB: 'Fold' },
       note: 'In a 3-bet pot facing a 33% c-bet (5.5bb into 16.5bb) on wet Q♠T♦6♠, both ranges are strong and stacks are shallow (SPR 5.6). Defend top/middle pairs, flush & straight draws, and check-raise sets/two-pair/combo draws.'
@@ -3884,8 +3909,8 @@
         ['65s-54s', { call: 65 }], ['53s', { call: 80 }], ['43s', { call: 80 }],
         ['AJo-A2o', { call: 100 }], ['KQo-KJo', { call: 85 }], ['K7o', { call: 100 }], ['87o', { call: 90 }]
       ]),
-      board: ['As','7d','2c','Kh'], pot: 9.1, effStack: 95.7, facingBet: 6.8, toCall: 6.8, optimalSize: 24.0, sizeUnit: 'xr_bb',
-      sliderMin: 13.5, sliderMax: 38.0, sliderStep: 0.5, presets: [15.0, 19.0, 24.0, 29.0, 35.0],
+      board: ['As','7d','2c','Kh'], pot: 9.1, effStack: 95.7, facingBet: 6.8, toCall: 6.8, optimalSize: 23.8, sizeUnit: 'xr_bb',
+      sliderMin: 13.5, sliderMax: 38.0, sliderStep: 0.1, presets: [15.0, 19.0, 23.8, 29.0, 35.0],
       labels: { big: 'Raise ~24bb', call: 'Call 6.8bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Bet', SB: 'Fold' },
       note: 'The K♥ turn smashes BTN\'s Ax/Kx barreling range hard! Facing a large 75% turn barrel (6.8bb into 9.1bb), call down Ax, two-pair, and sets (raising only rarely, ~1%), while folding crushed middle pairs (Kx without two-pair), weak 7x, pocket pairs, and 4-out gutshots.'
@@ -3941,8 +3966,8 @@
       texture: 'facing-small-cbet', textureLabel: 'Facing 33% · Wet',
       title: 'BB vs BTN · Facing 33% Wet (J♥9♥7♦)', sub: 'SRP · BB (OOP) vs BTN 1.8bb bet on Wet Connected',
       heroPos: 'BB', villainPos: 'BTN', reachSpotId: 'bb_vs_btn', reachAction: 'call',
-      board: ['Jh','9h','7d'], pot: 5.5, facingBet: 1.8, toCall: 1.8, optimalSize: 8.5, sizeUnit: 'xr_bb',
-      sliderMin: 4.5, sliderMax: 15.0, sliderStep: 0.5, presets: [5.5, 7.0, 8.5, 10.5, 12.5],
+      board: ['Jh','9h','7d'], pot: 5.5, facingBet: 1.8, toCall: 1.8, optimalSize: 8.6, sizeUnit: 'xr_bb',
+      sliderMin: 4.5, sliderMax: 15.0, sliderStep: 0.1, presets: [5.5, 7.0, 8.6, 10.5, 12.5],
       labels: { big: 'Raise ~8.5bb', call: 'Call 1.8bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Bet', SB: 'Fold' },
       note: 'J♥9♥7♦ is one of BB\'s best check-raising boards in Hold\'em! Against BTN\'s small 33% bet, punish aggressively with straights (T8), two-pairs, sets, and high-equity flush/straight draws while calling one-pair hands.'
@@ -3952,8 +3977,8 @@
       texture: 'facing-small-cbet', textureLabel: 'Facing 33% · Paired',
       title: 'BB vs CO · Facing 33% Paired (8♣8♦3♠)', sub: 'SRP · BB (OOP) vs CO 1.8bb bet on Paired Low',
       heroPos: 'BB', villainPos: 'CO', reachSpotId: 'bb_vs_co', reachAction: 'call',
-      board: ['8c','8d','3s'], pot: 5.5, facingBet: 1.8, toCall: 1.8, optimalSize: 8.5, sizeUnit: 'xr_bb',
-      sliderMin: 4.5, sliderMax: 15.0, sliderStep: 0.5, presets: [5.5, 7.0, 8.5, 10.5, 12.5],
+      board: ['8c','8d','3s'], pot: 5.5, facingBet: 1.8, toCall: 1.8, optimalSize: 8.6, sizeUnit: 'xr_bb',
+      sliderMin: 4.5, sliderMax: 15.0, sliderStep: 0.1, presets: [5.5, 7.0, 8.6, 10.5, 12.5],
       labels: { big: 'Raise ~8.5bb', call: 'Call 1.8bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Bet', BTN: 'Fold', SB: 'Fold' },
       note: 'On paired low 8♣8♦3♠ facing a small 33% c-bet, BB holds lots of 8x trips! Defend wide with Ace-high, pocket pairs, and 3x, and check-raise polarized with trips/boats plus backdoor bluff combos.'
@@ -3987,8 +4012,8 @@
       texture: 'facing-small-cbet', textureLabel: '3BP · IP vs 33%',
       title: '3BP · BTN IP vs BB 33% C-Bet (K♠9♦4♣)', sub: '3-Bet Pot · BTN (IP) Facing 7.8bb Bet · SPR 3.8',
       heroPos: 'BTN', villainPos: 'BB', reachSpotId: 'btn_vs_bb_3bet', reachAction: 'call',
-      board: ['Ks','9d','4c'], pot: 23.5, effStack: 88.5, facingBet: 7.8, toCall: 7.8, optimalSize: 31.5, sizeUnit: 'xr_bb',
-      sliderMin: 15.5, sliderMax: 50.0, sliderStep: 0.5, presets: [18.0, 24.0, 31.5, 40.0, 50.0],
+      board: ['Ks','9d','4c'], pot: 23.5, effStack: 88.5, facingBet: 7.8, toCall: 7.8, optimalSize: 31.3, sizeUnit: 'xr_bb',
+      sliderMin: 15.5, sliderMax: 50.0, sliderStep: 0.1, presets: [18.0, 24.0, 31.3, 40.0, 50.0],
       labels: { big: 'Raise ~31.5bb', call: 'Call 7.8bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: 'Fold', BB: 'Bet' },
       note: 'In position in a 3-bet pot facing BB\'s 33% c-bet on dry K♠9♦4♣, positional advantage lets you float wide (Kx, 9x, pocket pairs, backdoor broadways) while slow-playing most monsters instead of raising into BB\'s nutted range.'
@@ -4128,8 +4153,8 @@
         ['QJs-Q8s', { call: 100 }], ['JTs-J8s', { call: 100 }], ['T9s-T7s', { call: 100 }], ['98s-97s', { call: 100 }], ['87s-65s', { call: 85 }],
         ['AQo-AJo', { call: 75 }], ['KQo-KTo', { call: 90 }], ['QJo-QTo', { call: 100 }], ['JTo', { call: 100 }]
       ]),
-      board: ['Qs','Td','6s','2h','8c'], pot: 22.0, effStack: 89.0, facingBet: 16.5, toCall: 16.5, optimalSize: 58.0, sizeUnit: 'xr_bb',
-      sliderMin: 33.0, sliderMax: 89.0, sliderStep: 1.0, presets: [38.0, 48.0, 58.0, 74.0, 89.0],
+      board: ['Qs','Td','6s','2h','8c'], pot: 22.0, effStack: 89.0, facingBet: 16.5, toCall: 16.5, optimalSize: 57.8, sizeUnit: 'xr_bb',
+      sliderMin: 33.0, sliderMax: 89.0, sliderStep: 0.1, presets: [38.0, 48.0, 57.8, 74.0, 89.0],
       labels: { big: 'Raise / Jam', call: 'Call 16.5bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Bet', BTN: 'Fold', SB: 'Fold' },
       note: 'Classic river bluff-catching! Facing a 75% polar bet (need 30% equity, MDF 57%), call strong Qx and blockers that DO NOT hold spades (holding a spade blocks CO\'s missed spade bluffs!), jam/raise straights (J9/97) and select 99 blockers, call sets/two-pair, and fold missed draws.'
@@ -4651,9 +4676,10 @@
     }
     if (s.sizeUnit === 'xr_bb') {
       const minR = Math.max(4.0, Math.ceil(s.facingBet * 2 * 2) / 2);
-      const maxR = Math.max(24.0, Math.ceil(s.optimalSize * 1.6));
-      const presets = s.presets && s.presets.length ? s.presets : [6, 9, 12, 15, 18].filter(v => v >= minR);
-      return { min: minR, max: maxR, step: 0.5, presets, start: minR };
+      const rawMax = Math.max(24.0, Math.ceil(s.optimalSize * 1.6));
+      const maxR = s.effStack ? Math.min(s.effStack, rawMax) : rawMax;
+      const presets = (s.presets && s.presets.length ? s.presets : [6, 9, 12, 15, 18]).filter(v => v >= minR && v <= maxR);
+      return { min: minR, max: maxR, step: 0.1, presets, start: minR };
     }
     if (s.category === 'vs3bet') {
       if (s.isFacing4Bet) return { min: 48.0, max: 100.0, step: 2.0, presets: [55, 70, 85, 100], start: 100.0 };
@@ -4834,6 +4860,8 @@
   function renderSliderAndOdds() {
     const s = state.spot;
     const cfg = sizingConfigFor(s);
+    if (state.sliderVal < cfg.min) state.sliderVal = cfg.min;
+    if (state.sliderVal > cfg.max) state.sliderVal = cfg.max;
     const slider = $('sizeSlider');
     slider.min = cfg.min;
     slider.max = cfg.max;
@@ -4844,18 +4872,23 @@
     const isBet = state.selectedAction === 'bet';
     $('sliderBox').classList.toggle('dimmed', !isBet && !state.answered);
 
-    // GTO Optimal Pin on slider track when answered/revealed
+    // GTO Optimal Pin on slider track when answered/revealed — always aligned with Best Play (optPt)
     const pin = $('sliderGtoPin');
     const trackWrap = $('sliderTrackWrap');
     const betFreq = (state.heroEval.mix.big || 0) + (state.heroEval.mix.small || 0);
     if (state.answered && betFreq >= 20) {
-      const optVal = state.heroEval.optSize;
-      const pct = Math.max(8, Math.min(92, ((optVal - cfg.min) / (cfg.max - cfg.min)) * 100));
+      const pinCurve = computeSizingCurve(s, state.heroEval);
+      const pinOpt = pinCurve.points.find(p => p.isOptimal);
+      const isBetOpt = pinOpt && pinOpt.action === 'bet';
+      const optVal = isBetOpt ? pinOpt.sizeVal : state.heroEval.optSize;
+      const pct = Math.max(8, Math.min(92, ((optVal - cfg.min) / Math.max(0.1, cfg.max - cfg.min)) * 100));
       pin.style.left = pct.toFixed(1) + '%';
-      pin.textContent = s.sizeUnit === 'pct' ? `★ ${optVal}%` : `★ ${optVal}bb`;
+      const valTxt = s.sizeUnit === 'pct' ? `${optVal}%` : (isBetOpt && pinOpt.isAllIn ? `Jam ${optVal}bb` : `${optVal}bb`);
+      pin.textContent = isBetOpt ? `★ ${valTxt}` : `Mix ${valTxt}`;
       pin.classList.add('show');
       trackWrap.classList.add('has-pin');
     } else {
+      pin.textContent = '';
       pin.classList.remove('show');
       trackWrap.classList.remove('has-pin');
     }
@@ -6099,27 +6132,32 @@
     return lines.join('\n');
   }
 
-  function submitAnswer() {
-    if (state.answered) { newHand(); return; }
-    const s = state.spot;
+  function applyGradedSubmission(s, action, rawSliderVal) {
+    const cfg = sizingConfigFor(s);
+    const sliderVal = action === 'bet'
+      ? Math.max(cfg.min, Math.min(cfg.max, rawSliderVal))
+      : rawSliderVal;
+    state.selectedAction = action;
+    state.sliderVal = sliderVal;
+
     const mix = state.heroEval.mix;
     const curve = computeSizingCurve(s, state.heroEval);
     const optPt = curve.points.find(p => p.isOptimal);
-    const userEv = interpolateUserEv(curve, state.selectedAction, state.sliderVal);
+    const userEv = interpolateUserEv(curve, action, sliderVal);
     let evLoss = Math.max(0, +(curve.maxEv - userEv).toFixed(2));
 
     let chosenFreq = 0;
     const sRaises = state.heroEval.solverRaises;
-    if (state.selectedAction === 'fold') chosenFreq = mix.fold || 0;
-    else if (state.selectedAction === 'call') chosenFreq = mix.call || 0;
+    if (action === 'fold') chosenFreq = mix.fold || 0;
+    else if (action === 'call') chosenFreq = mix.call || 0;
     else {
       if (s.category === 'postflop' && s.facingBet === 0) {
         const midSz = ((s.smallPct || 33) + (s.bigPct || 75)) / 2;
-        chosenFreq = state.sliderVal <= midSz ? (mix.small || 0) : (mix.big || 0);
+        chosenFreq = sliderVal <= midSz ? (mix.small || 0) : (mix.big || 0);
         if (chosenFreq === 0 && (mix.small + mix.big) > 0) chosenFreq = Math.min(25, mix.small + mix.big);
       } else if (s.facingBet > 0 && sRaises && sRaises.length >= 2) {
         const midR = (sRaises[0].size + sRaises[1].size) / 2;
-        chosenFreq = state.sliderVal >= midR ? (sRaises[1].p || 0) : (sRaises[0].p || 0);
+        chosenFreq = sliderVal >= midR ? (sRaises[1].p || 0) : (sRaises[0].p || 0);
       } else {
         chosenFreq = mix.big || 0;
       }
@@ -6127,39 +6165,39 @@
 
     const isExact = !!state.heroEval.isSolverExact;
     const exactBetPts = curve.points.filter(p => p.action === 'bet' && p.isExact);
-    const userIsEstimated = isExact && state.selectedAction === 'bet' &&
-      !exactBetPts.some(p => Math.abs(p.sizeVal - state.sliderVal) <= (s.sizeUnit === 'pct' ? 2 : 0.6));
+    const userIsEstimated = isExact && action === 'bet' &&
+      !exactBetPts.some(p => Math.abs(p.sizeVal - sliderVal) <= (s.sizeUnit === 'pct' ? 0.5 : 0.05));
 
     let sizingDeltaNote = '';
-    if (state.selectedAction === 'call' && s.category === 'open' && !s.isSbComplete) {
+    if (action === 'call' && s.category === 'open' && !s.isSbComplete) {
       sizingDeltaNote = 'Open-limping (calling 1bb) gives up fold equity and invites cheap multiway pots — raise or fold instead.';
-    } else if (state.selectedAction === 'bet' && (mix.big + mix.small) >= 25) {
+    } else if (action === 'bet' && (mix.big + mix.small) >= 25) {
       const optSz = (optPt && optPt.action === 'bet') ? optPt.sizeVal : state.heroEval.optSize;
-      const diff = state.sliderVal - optSz;
+      const diff = sliderVal - optSz;
       const tol = s.sizeUnit === 'pct' ? 12 : (s.sizeUnit === 'xr_bb' ? 1.5 : 0.6);
       const smPct = s.smallPct || 33, bgPct = s.bigPct || 75;
       if (Math.abs(diff) <= tol && chosenFreq >= 25 && !userIsEstimated) {
         if (!isExact) evLoss = Math.min(evLoss, 0.03);
-        sizingDeltaNote = `Spot-on sizing (${s.sizeUnit === 'pct' ? state.sliderVal + '%' : state.sliderVal.toFixed(1) + 'bb'} vs target ${s.sizeUnit === 'pct' ? optSz + '%' : optSz + 'bb'}).`;
+        sizingDeltaNote = `Spot-on sizing (${s.sizeUnit === 'pct' ? sliderVal + '%' : sliderVal.toFixed(1) + 'bb'} vs target ${s.sizeUnit === 'pct' ? optSz + '%' : optSz + 'bb'}).`;
       } else if (!userIsEstimated && chosenFreq >= 25) {
-        const uStr = s.sizeUnit === 'pct' ? `${state.sliderVal}%` : `${state.sliderVal.toFixed(1)}bb`;
+        const uStr = s.sizeUnit === 'pct' ? `${sliderVal}%` : `${sliderVal.toFixed(1)}bb`;
         sizingDeltaNote = `In-mix sizing (${uStr} is played ${chosenFreq}% here alongside ${optPt.label}).`;
       } else if (userIsEstimated && exactBetPts.length) {
         const solvedList = exactBetPts.map(p => p.label).join(' & ');
-        const uStr = s.sizeUnit === 'pct' ? `${state.sliderVal}% pot` : `${state.sliderVal.toFixed(1)}bb`;
+        const uStr = s.sizeUnit === 'pct' ? `${sliderVal}% pot` : `${sliderVal.toFixed(1)}bb`;
         sizingDeltaNote = `${uStr} wasn't a direct solver tree size (solver evaluated ${solvedList}) — EV shown is interpolated against target ${optPt.label}.`;
-      } else if (s.sizeUnit === 'pct' && (mix.big || 0) >= 25 && (mix.small || 0) >= 25 && state.sliderVal >= smPct && state.sliderVal <= bgPct) {
-        sizingDeltaNote = `Mixed sizing spot (${state.sliderVal}% pot — blends ${smPct}% and ${bgPct}% pot; intermediate size is interpolated).`;
+      } else if (s.sizeUnit === 'pct' && (mix.big || 0) >= 25 && (mix.small || 0) >= 25 && sliderVal >= smPct && sliderVal <= bgPct) {
+        sizingDeltaNote = `Mixed sizing spot (${sliderVal}% pot — blends ${smPct}% and ${bgPct}% pot; intermediate size is interpolated).`;
       } else if (diff > tol) {
-        sizingDeltaNote = `Oversized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ~' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ~' + optSz + 'bb'}) — folds out worse hands and risks more against raises.`;
+        sizingDeltaNote = `Oversized (${s.sizeUnit === 'pct' ? sliderVal + '% vs ~' + optSz + '% pot' : sliderVal.toFixed(1) + 'bb vs ~' + optSz + 'bb'}) — folds out worse hands and risks more against raises.`;
       } else if (diff < -tol) {
-        sizingDeltaNote = `Undersized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ~' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ~' + optSz + 'bb'}) — leaves pot value on the table and gives cheap odds.`;
+        sizingDeltaNote = `Undersized (${s.sizeUnit === 'pct' ? sliderVal + '% vs ~' + optSz + '% pot' : sliderVal.toFixed(1) + 'bb vs ~' + optSz + 'bb'}) — leaves pot value on the table and gives cheap odds.`;
       }
     }
 
     const isGood = evLoss <= 0.10 || (chosenFreq >= 35 && evLoss <= 0.18);
     const isClose = !isGood && (evLoss <= 0.30 || chosenFreq >= 15);
-    const leak = classifyDrillLeak(s, state.heroEval, state.selectedAction, state.sliderVal, optPt, isGood);
+    const leak = classifyDrillLeak(s, state.heroEval, action, sliderVal, optPt, isGood);
 
     state.stats.hands++;
     state.stats.totalEvLoss += evLoss;
@@ -6178,7 +6216,7 @@
       handLabel: state.heroLabel,
       exactHand: s.category === 'postflop' ? formatExactCards(state.heroCards) : state.heroLabel,
       exactCards: s.category === 'postflop' ? state.heroCards.map(c => c.str) : null,
-      userText: formatDrillActionText(s, state.selectedAction, state.sliderVal),
+      userText: formatDrillActionText(s, action, sliderVal),
       optText: formatDrillActionText(s, optPt.action, optPt.sizeVal),
       evLoss,
       isGood,
@@ -6198,9 +6236,23 @@
     renderAll();
 
     populateBreakdownPanel({
-      curve, userAction: state.selectedAction, userSizeVal: state.sliderVal,
+      curve, userAction: action, userSizeVal: sliderVal,
       userEv, evLoss, isSolution: false, isGood, isClose, sizingDeltaNote, userIsEstimated
     });
+  }
+
+  function submitAnswer() {
+    if (state.answered) { newHand(); return; }
+    const s = state.spot;
+    state.lastGradeSnap = {
+      spotId: s.id,
+      handNumber: state.handNumber,
+      wasExact: !!state.heroEval.isSolverExact,
+      prevStats: { ...state.stats },
+      action: state.selectedAction,
+      sliderVal: state.sliderVal
+    };
+    applyGradedSubmission(s, state.selectedAction, state.sliderVal);
   }
 
   // =========================================================
