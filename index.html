@@ -1877,7 +1877,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.12 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Session Sync)</div>
+  <div class="version-foot" id="versionFoot">v2.13 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Session Sync)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -4802,7 +4802,11 @@
       : `Pot: ${s.pot} bb`;
     const callNote = s.isBbCheckSpot
       ? 'Free Check (1bb already in)'
-      : (s.toCall ? `${s.toCall}bb to call/limp` : 'Unopened pot');
+      : (s.category === 'open'
+          ? (s.isSbComplete ? '0.5bb to complete/limp' : '1bb to limp (or raise)')
+          : (s.isIsoSpot
+              ? '1bb to over-limp (or iso-raise)'
+              : (s.toCall ? `${s.toCall}bb to call` : 'Unopened pot')));
     $('potDetail').textContent = s.category === 'postflop'
       ? `Effective Stack: ${(s.effStack || (100 - (s.pot - 0.5) / 2)).toFixed(1)} bb`
       : `100 bb stacks · ${callNote}`;
@@ -4961,7 +4965,7 @@
         : (s.category === 'vs3bet' ? Math.max(0, s.openSize - s.toCall) : (s.heroPos === 'BB' ? 1.0 : (s.heroPos === 'SB' ? 0.5 : 0)));
       const vilIn = s.facingBet
         ? s.facingBet
-        : ((s.category === 'vsopen' || s.category === 'vs3bet') ? s.openSize : (s.isIsoSpot || s.isBbCheckSpot ? 1.0 : 0));
+        : ((s.category === 'vsopen' || s.category === 'vs3bet') ? s.openSize : ((s.category === 'open' || s.isIsoSpot || s.isBbCheckSpot) ? 1.0 : 0));
       const risk = Math.max(0.1, betExact - heroIn);
       const vilCall = Math.max(0.1, betExact - vilIn);
       const alpha = Math.round((risk / (curPot + risk)) * 100);
@@ -5427,6 +5431,7 @@
     const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
     const heroIsIP = (posOrd[heroPositionFor(s)] ?? 8) > (posOrd[villainPositionFor(s)] ?? 1);
     const raiseVerb = heroIsIP ? 'raise' : 'check-raise';
+    const raiseGerund = heroIsIP ? 'raising' : 'check-raising';
     const betPct = s.facingBet ? Math.round((s.facingBet / s.pot) * 100) : 0;
     const isFlushComplete = s.board && s.board.length >= 4 && maxBoardSuit >= 3;
 
@@ -5478,7 +5483,7 @@
         return `${label} (Disciplined ${streetCap} Fold) — facing a ${betPct}% pot ${street} bet, lacks enough equity or blockers to defend profitably.`;
       }
       if (mix.big >= 20 && mix.call >= 20) {
-        return `${label} (Mixed ${heroIsIP ? 'Raise' : 'Check-Raise'} / Call) — alternates between ${optIsJam ? 'jamming' : `${raiseVerb}ing`} and calling to stay balanced vs this ${betPct}% ${street} bet.`;
+        return `${label} (Mixed ${heroIsIP ? 'Raise' : 'Check-Raise'} / Call) — alternates between ${optIsJam ? 'jamming' : raiseGerund} and calling to stay balanced vs this ${betPct}% ${street} bet.`;
       }
       return `${label} (Threshold ${streetCap} Defend) — right on the MDF / indifference line facing a ${betPct}% pot ${street} bet.`;
     }
