@@ -1877,7 +1877,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.11 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Session Sync)</div>
+  <div class="version-foot" id="versionFoot">v2.12 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Session Sync)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -2612,7 +2612,7 @@
       category: 'vsopen',
       title: 'HJ vs LJ/UTG Open (Tight Linear)',
       sub: '100bb · In Position vs Early Open (3 Behind)',
-      heroPos: 'HJ', villainPos: 'LJ',
+      heroPos: 'HJ', villainPos: 'LJ', villainPos6: 'UTG',
       pot: 4.0, toCall: 2.5, openSize: 2.5,
       optimalSize: 7.5, sizeUnit: 'bb',
       sliderMin: 5.5, sliderMax: 14.0, sliderStep: 0.5,
@@ -4029,7 +4029,7 @@
       id: 'pf_3bp_co_k', tables: ['9max', '6max'], category: 'postflop',
       texture: 'wet-dynamic', textureLabel: '3BP · K-High Two-Tone',
       title: '3BP · CO C-Bet vs LJ (K♦T♠4♦)', sub: '3-Bet Pot · CO (IP) vs Tight LJ · SPR 5.6',
-      heroPos: 'CO', villainPos: 'LJ', reachSpotId: 'co_vs_utg_9', reachAction: 'big',
+      heroPos: 'CO', villainPos: 'LJ', villainPos6: 'UTG', reachSpotId: 'co_vs_utg_9', reachAction: 'big',
       board: ['Kd','Ts','4d'], pot: 16.5, effStack: 92.5, facingBet: 0, toCall: 0, optimalSize: 33, sizeUnit: 'pct',
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
@@ -4564,6 +4564,10 @@
     return state.tableSize === '6max' && spot.heroPos6 ? spot.heroPos6 : spot.heroPos;
   }
 
+  function villainPositionFor(spot) {
+    return state.tableSize === '6max' && spot.villainPos6 ? spot.villainPos6 : spot.villainPos;
+  }
+
   function populateSpotSelect() {
     const sel = $('spotSelect');
     const avail = spotsForTable();
@@ -4766,12 +4770,13 @@
     const s = state.spot;
     const seats = state.tableSize === '9max' ? POS_9 : POS_6;
     const heroP = heroPositionFor(s);
+    const villainP = villainPositionFor(s);
     const acts = (state.tableSize === '6max' && s.posActions6) ? s.posActions6 : s.posActions;
     const strip = $('posStrip');
     strip.className = 'pos-strip' + (state.tableSize === '9max' ? ' nine-max' : '');
     strip.innerHTML = seats.map(p => {
       const isHero = p === heroP;
-      const isVillain = p === s.villainPos;
+      const isVillain = p === villainP;
       const act = isHero ? 'YOU' : (acts[p] || 'Wait');
       const isLimper = !isHero && act === 'Limp';
       const cls = isHero ? 'hero' : (isVillain ? 'villain' : (isLimper ? 'limper' : (act === 'Fold' ? 'folded' : '')));
@@ -4836,10 +4841,13 @@
       btns.push({ id: 'call', label: 'Call', sub: s.toCall + ' bb', selCls: 'sel-call' });
       btns.push({ id: 'bet', label: s.isFacing4Bet ? '5-Bet Jam' : '4-Bet', sub: state.sliderVal.toFixed(1) + ' bb', selCls: 'sel-bet' });
     } else if (s.facingBet > 0) {
+      const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
+      const heroIsIP = (posOrd[heroPositionFor(s)] ?? 8) > (posOrd[villainPositionFor(s)] ?? 1);
+      const isJam = s.effStack && state.sliderVal >= s.effStack - 0.5;
       grid.className = 'actions-grid';
       btns.push({ id: 'fold', label: 'Fold', sub: '0 bb', selCls: 'sel-fold' });
       btns.push({ id: 'call', label: 'Call', sub: s.toCall + ' bb', selCls: 'sel-call' });
-      btns.push({ id: 'bet', label: 'Check-Raise', sub: state.sliderVal.toFixed(1) + ' bb', selCls: 'sel-bet' });
+      btns.push({ id: 'bet', label: isJam ? 'All-In' : (heroIsIP ? 'Raise' : 'Check-Raise'), sub: state.sliderVal.toFixed(1) + ' bb', selCls: 'sel-bet' });
     } else {
       grid.className = 'actions-grid two-col';
       btns.push({ id: 'call', label: 'Check', sub: '0 bb', selCls: 'sel-call' });
@@ -4903,7 +4911,7 @@
     let betExact = state.sliderVal;
     let readout = '';
     const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
-    const heroIsIP = (posOrd[s.heroPos] ?? 8) > (posOrd[s.villainPos] ?? 1);
+    const heroIsIP = (posOrd[heroPositionFor(s)] ?? 8) > (posOrd[villainPositionFor(s)] ?? 1);
     if (s.sizeUnit === 'pct') {
       betExact = s.pot * state.sliderVal / 100;
       $('sliderLbl').textContent = s.board && s.board.length === 5 ? 'River Bet Sizing' : (s.board && s.board.length === 4 ? 'Turn Bet Sizing' : 'C-Bet Sizing');
@@ -5366,6 +5374,7 @@
   function describeHandRole(s, lbl, heroEval, optPt = null) {
     const mix = heroEval.mix;
     const heroP = heroPositionFor(s);
+    const villainP = villainPositionFor(s);
     if (s.category === 'open') {
       if (s.isSbComplete) {
         if (mix.big >= 70) return `SB Value / Polar Raise — strong enough to build the pot and punish BB's wide range.`;
@@ -5391,32 +5400,32 @@
       const isWheelAce = /^A[2-5]s$/.test(lbl);
       if (s.isFacing4Bet) {
         if (mix.big >= 70 && isWheelAce) return `Polar 5-Bet Jam Bluff — blocks AA/AK while retaining nut-flush & wheel equity if called.`;
-        if (mix.big >= 70) return `Value 5-Bet Jam — premium hand strong enough to get 100bb in against ${s.villainPos}'s 4-bet range.`;
+        if (mix.big >= 70) return `Value 5-Bet Jam — premium hand strong enough to get 100bb in against ${villainP}'s 4-bet range.`;
         if (mix.call >= 65) return `4-Bet Pot Defend — strong pot odds (26% req. equity) let suited broadways & 99–JJ call profitably in a low-SPR 4-bet pot.`;
-        if (mix.fold >= 70) return `Disciplined Fold vs 4-Bet — weak 3-bet bluffs & dominated hands fold cleanly against ${s.villainPos}'s polarized 4-bet.`;
-        return `Mixed 5-Bet / Call / Fold — borderline hand near the defense threshold vs ${s.villainPos}'s 4-bet.`;
+        if (mix.fold >= 70) return `Disciplined Fold vs 4-Bet — weak 3-bet bluffs & dominated hands fold cleanly against ${villainP}'s polarized 4-bet.`;
+        return `Mixed 5-Bet / Call / Fold — borderline hand near the defense threshold vs ${villainP}'s 4-bet.`;
       }
       if (mix.big >= 70 && isWheelAce) return `Polar 4-Bet Bluff — holds Ace blockers to AA/AK while retaining nut-flush equity if called.`;
-      if (mix.big >= 70) return `Value 4-Bet — premium hand strong enough to play for stacks against ${s.villainPos}'s 3-bet range.`;
+      if (mix.big >= 70) return `Value 4-Bet — premium hand strong enough to play for stacks against ${villainP}'s 3-bet range.`;
       if (mix.call >= 65) return `3-Bet Pot Defend — realizes equity well in a lower-SPR 3-bet pot without turning a playable hand into a bluff.`;
       if (mix.fold >= 70) return `Disciplined Fold vs 3-Bet — bottom of your opening range gets crushed at lower SPR; save your chips.`;
-      return `Mixed 4-Bet / Call / Fold — borderline hand near the defense threshold vs ${s.villainPos}'s 3-bet.`;
+      return `Mixed 4-Bet / Call / Fold — borderline hand near the defense threshold vs ${villainP}'s 3-bet.`;
     }
     if (s.category === 'vsopen') {
       const isWheelAce = /^A[2-5]s$/.test(lbl);
       const isPair = lbl.length === 2;
       if (mix.big >= 70 && isWheelAce) return `Polar 3-Bet Bluff — blocks AA/AK while keeping nut-flush & wheel equity when called.`;
-      if (mix.big >= 70) return `Linear Value 3-Bet — dominates ${s.villainPos}'s continuing range; build the pot while ahead.`;
+      if (mix.big >= 70) return `Linear Value 3-Bet — dominates ${villainP}'s continuing range; build the pot while ahead.`;
       if (mix.call >= 65 && isPair) return `Set-Mine / Equity Call — too strong to fold, hates facing a 4-bet; call and realize equity.`;
-      if (mix.call >= 65) return `Defend Call — realizes equity well vs ${s.villainPos}'s open range at these pot odds.`;
-      if (mix.fold >= 70) return `Disciplined Fold — dominated or under-realizes equity against ${s.villainPos}'s range.`;
+      if (mix.call >= 65) return `Defend Call — realizes equity well vs ${villainP}'s open range at these pot odds.`;
+      if (mix.fold >= 70) return `Disciplined Fold — dominated or under-realizes equity against ${villainP}'s range.`;
       return `Mixed Threshold Hand — blends ${mix.big > 0 ? '3-betting' : 'calling'} and ${mix.fold > 0 ? 'folding' : 'calling'} to stay balanced.`;
     }
     const { made, draw, label, isFlush, isStraight, isSet, maxBoardSuit } = heroEval.ev;
     const street = s.board && s.board.length === 5 ? 'river' : (s.board && s.board.length === 4 ? 'turn' : 'flop');
     const streetCap = street[0].toUpperCase() + street.slice(1);
     const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
-    const heroIsIP = (posOrd[s.heroPos] ?? 8) > (posOrd[s.villainPos] ?? 1);
+    const heroIsIP = (posOrd[heroPositionFor(s)] ?? 8) > (posOrd[villainPositionFor(s)] ?? 1);
     const raiseVerb = heroIsIP ? 'raise' : 'check-raise';
     const betPct = s.facingBet ? Math.round((s.facingBet / s.pot) * 100) : 0;
     const isFlushComplete = s.board && s.board.length >= 4 && maxBoardSuit >= 3;
@@ -5426,8 +5435,20 @@
       if (optPt && optPt.action === 'call' && mix.big >= 65) {
         return `${label} (Mixed Call / ${heroIsIP ? 'Raise' : 'Check-Raise'}) — Calling holds the top EV here while mixing ${optIsJam ? 'jams' : `${raiseVerb}s`} (${mix.big}%) stays balanced.`;
       }
+      if (optPt && optPt.action === 'call' && mix.fold >= 65) {
+        return `${label} (Mixed Call / Fold) — Calling edges out EV right on the defense threshold while folding (${mix.fold}%) stays disciplined vs this ${betPct}% ${street} bet.`;
+      }
       if (optPt && optPt.action === 'bet' && mix.call >= 65) {
         return `${label} (Mixed ${heroIsIP ? 'Raise' : 'Check-Raise'} / Call) — ${optPt.isAllIn ? 'Jamming' : 'Raising'} holds the top EV here while calling (${mix.call}%) keeps villain's bluffs in.`;
+      }
+      if (optPt && optPt.action === 'bet' && mix.fold >= 65) {
+        return `${label} (Mixed ${heroIsIP ? 'Raise' : 'Check-Raise'} / Fold) — ${optPt.isAllIn ? 'Jamming' : 'Raising'} edges out EV as a polar ${street} bluff while folding (${mix.fold}%) stays disciplined.`;
+      }
+      if (optPt && optPt.action === 'fold' && mix.call >= 65) {
+        return `${label} (Mixed Fold / Call) — Folding edges out EV right on the MDF threshold while calling (${mix.call}%) defends vs this ${betPct}% ${street} bet.`;
+      }
+      if (optPt && optPt.action === 'fold' && mix.big >= 65) {
+        return `${label} (Mixed Fold / ${heroIsIP ? 'Raise' : 'Check-Raise'}) — Folding edges out EV here while mixing ${optIsJam ? 'jams' : `${raiseVerb}s`} (${mix.big}%) stays balanced.`;
       }
       if (mix.big >= 65) {
         if (made === 'monster' || made === 'strong') {
@@ -5587,16 +5608,19 @@
       const finalPot = (s.facingBet ? s.pot + s.facingBet : s.pot) + s.toCall;
       const reqEq = Math.round((s.toCall / finalPot) * 100);
       const mdf = Math.round((potBefore / (potBefore + vilRisk)) * 100);
+      const optRaiseSz = (optPt && optPt.action === 'bet') ? optPt.sizeVal : (state.heroEval.optSize || s.optimalSize);
       const raiseSummary = (s.facingBet > 0 && sRaises && sRaises.length >= 2)
         ? `Solved Raises: ${sRaises.map(r => (r.isAllIn ? `All-In ${r.size}bb` : `${r.size}bb`)).join(' / ')}`
-        : (s.isFacing4Bet ? `Optimal 5-Bet Jam: ${s.optimalSize}bb` : (isSqz ? `Optimal Squeeze: ${s.optimalSize}bb` : `Optimal Raise: ${state.heroEval.optSize || s.optimalSize}bb`));
+        : (s.isFacing4Bet ? `Optimal 5-Bet Jam: ${s.optimalSize}bb` : (isSqz ? `Optimal Squeeze: ${s.optimalSize}bb` : (optPt && optPt.isAllIn ? `Optimal Jam: ${optRaiseSz}bb` : `Optimal Raise: ${optRaiseSz}bb`)));
       const midStat = isSqz ? `Dead Money: ${s.pot}bb` : `MDF: defend ${mdf}%`;
       $('coachMath').textContent = `GTO Odds · Pot Odds: ${reqEq}% req. equity · ${midStat} · ${raiseSummary}`;
     } else if (s.sizeUnit === 'pct') {
-      const optExact = s.pot * state.heroEval.optSize / 100;
+      const mathSize = (optPt && optPt.action === 'bet') ? optPt.sizeVal : state.heroEval.optSize;
+      const mathLbl = (optPt && optPt.action === 'bet') ? 'GTO Sizing' : 'Ref. Bet Sizing';
+      const optExact = s.pot * mathSize / 100;
       const alpha = Math.round((optExact / (s.pot + optExact)) * 100);
       const vb = ((s.pot + optExact) / optExact).toFixed(1);
-      $('coachMath').textContent = `GTO Sizing (${state.heroEval.optSize}% = ${+optExact.toFixed(1)}bb) · Bluffs need ${alpha}% folds · Value:Bluff ${vb}:1`;
+      $('coachMath').textContent = `${mathLbl} (${mathSize}% = ${+optExact.toFixed(1)}bb) · Bluffs need ${alpha}% folds · Value:Bluff ${vb}:1`;
     } else {
       const heroIn = s.heroPos === 'BB' ? 1.0 : (s.heroPos === 'SB' ? 0.5 : 0);
       const risk = Math.max(0.1, s.optimalSize - heroIn);
@@ -5797,7 +5821,7 @@
     const pfStreet = s.board && s.board.length === 5 ? 'river' : (s.board && s.board.length === 4 ? 'turn' : 'flop');
     const pfBetPct = s.facingBet ? Math.round((s.facingBet / s.pot) * 100) : 0;
     const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
-    const pfHeroIP = (posOrd[s.heroPos] ?? 8) > (posOrd[s.villainPos] ?? 1);
+    const pfHeroIP = (posOrd[heroPositionFor(s)] ?? 8) > (posOrd[villainPositionFor(s)] ?? 1);
 
     if (s.facingBet > 0) {
       if (userAction === 'fold') {
@@ -6014,9 +6038,10 @@
     $('copyNotesBtn').disabled = false;
 
     const accColor = d.acc >= 80 ? 'var(--success,#16a34a)' : (d.acc >= 65 ? 'var(--warning,#d97706)' : 'var(--destructive,#dc2626)');
+    const handsKpiLbl = state.stats.hands > d.hands ? `Last ${d.hands} Hands` : 'Hands';
     const kpiHtml = `
       <div class="sum-kpi-grid">
-        <div class="sum-kpi"><span class="sum-kpi-k">Hands</span><span class="sum-kpi-v">${d.hands}</span></div>
+        <div class="sum-kpi"><span class="sum-kpi-k">${handsKpiLbl}</span><span class="sum-kpi-v">${d.hands}</span></div>
         <div class="sum-kpi"><span class="sum-kpi-k">Trainer Score</span><span class="sum-kpi-v" style="color:${accColor}">${d.acc}%</span></div>
         <div class="sum-kpi"><span class="sum-kpi-k">Est. EV Loss</span><span class="sum-kpi-v">${d.avgEv === 0 ? '0.00' : '-' + d.avgEv.toFixed(2)}bb</span></div>
         <div class="sum-kpi"><span class="sum-kpi-k">Best Streak</span><span class="sum-kpi-v">${d.bestStreak}</span></div>
@@ -6296,7 +6321,7 @@
       leakTitle: g.leak ? g.leak.title : null,
       leakRule: g.leak ? g.leak.rule : null
     });
-    if (state.sessionLog.length > 200) state.sessionLog.shift();
+    if (state.sessionLog.length > 1000) state.sessionLog.shift();
     if (state.sessionGoal > 0 && state.sessionLog.length === state.sessionGoal) {
       state.goalDismissed = false;
     }
@@ -7519,6 +7544,7 @@
     $('fourColorBtn').classList.toggle('active', state.fourColor);
     $('feltBox').classList.toggle('four-color', state.fourColor);
     $('playFeltBox').classList.toggle('four-color', state.fourColor);
+    if (isChartVisible()) renderInspector();
     saveState();
   });
 
