@@ -1877,7 +1877,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.8 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Exact River Jam & Weighted Ranges)</div>
+  <div class="version-foot" id="versionFoot">v2.9 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Math &amp; Copy Verified)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -2040,7 +2040,7 @@
         ['KTs+', { big: 100 }], ['QTs+', { big: 100 }], ['JTs', { big: 100 }], ['T9s', { big: 75 }], ['98s', { big: 35 }],
         ['AJo+', { big: 100 }], ['KQo', { big: 100 }]
       ]),
-      note: 'Still early in a 9-handed game (~14% range). You unlock 66, A9s, KTs, QTs, AJo, and KQo. Raise to 3.0bb to thin the field instead of limping into 5-way pots.'
+      note: 'Still early in a 9-handed game (~12% range). You unlock 66, A9s, KTs, QTs, AJo, and KQo. Raise to 3.0bb to thin the field instead of limping into 5-way pots.'
     },
     {
       id: 'lj_open',
@@ -2456,7 +2456,7 @@
         ['KQo', { big: 50, call: 50 }], ['KJo', { big: 25, call: 75 }], ['KTo-K8o', { call: 100 }], ['K7o', { call: 70 }],
         ['QJo-Q9o', { call: 100 }], ['Q8o', { call: 65 }], ['JTo-J9o', { call: 100 }], ['J8o', { call: 65 }], ['T9o', { call: 100 }], ['T8o', { call: 60 }], ['98o', { call: 85 }], ['87o', { call: 55 }]
       ]),
-      note: 'Against a CO 2.5bb open (~28%), BB defends ~50% total (~10% 3-bet + ~40% call). Tighter than BB vs BTN because CO\'s range is stronger, but still defend suited connectors, pairs, and decent offsuit broadways for 1.5bb.'
+      note: 'Against a CO 2.5bb open (~28%), BB defends ~47% total (~8% 3-bet + ~40% call). Tighter than BB vs BTN because CO\'s range is stronger, but still defend suited connectors, pairs, and decent offsuit broadways for 1.5bb.'
     },
     {
       id: 'btn_vs_hj',
@@ -2535,7 +2535,7 @@
         ['AKo', { big: 100 }], ['AQo', { big: 45, call: 55 }], ['AJo', { big: 45, call: 55 }], ['ATo', { big: 25, call: 65 }], ['A9o', { call: 45 }],
         ['KQo', { big: 50, call: 50 }], ['KJo', { big: 35, call: 65 }], ['KTo', { call: 55 }], ['QJo', { call: 75 }], ['QTo', { call: 45 }], ['JTo', { call: 65 }]
       ]),
-      note: 'In position vs BB\'s 11.5bb 3-bet, you defend ~53% of your BTN open range. Use a crisp ~2.1x IP 4-bet (~24bb) with QQ+/AK plus A5s/A4s/KQo/AJo blocker bluffs, and flat medium pairs & suited hands that realize equity cleanly IP.'
+      note: 'In position vs BB\'s 11.5bb 3-bet, you defend ~48% of your BTN open range (~11% 4-bet + ~37% call). Use a crisp ~2.1x IP 4-bet (~24bb) with QQ+/AK plus A5s/A4s/KQo/AJo blocker bluffs, and flat medium pairs & suited hands that realize equity cleanly IP.'
     },
     {
       id: 'co_vs_btn_3bet',
@@ -2619,6 +2619,7 @@
       presets: [6.0, 7.5, 9.0, 10.5, 12.0],
       labels: { big: '3-Bet 7.5bb', call: 'Call 2.5bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Open', CO: 'Wait', BTN: 'Wait', SB: '0.5', BB: '1.0' },
+      posActions6: { UTG: 'Open', CO: 'Wait', BTN: 'Wait', SB: '0.5', BB: '1.0' },
       matrix: applyRangeSpec(buildEmptyMatrix(), [
         ['QQ+', { big: 100 }], ['JJ', { big: 85, call: 15 }], ['TT', { big: 60, call: 40 }],
         ['99', { big: 20, call: 55 }], ['88', { call: 45 }], ['77', { call: 30 }],
@@ -2657,7 +2658,7 @@
         ['KQo', { big: 30, call: 70 }], ['KJo-KTo', { call: 100 }], ['K9o', { call: 65 }],
         ['QJo-QTo', { call: 100 }], ['Q9o', { call: 55 }], ['JTo', { call: 100 }], ['J9o', { call: 55 }], ['T9o', { call: 75 }]
       ]),
-      note: 'Bridging BB vs UTG and BB vs CO: against a ~21% HJ 2.5bb open, defend ~42% total (~7% 3-bet + ~35% call). Fold weak offsuit kings/queens/aces (K8o, Q8o, A5o) that get dominated by HJ\'s tighter range.'
+      note: 'Bridging BB vs UTG and BB vs CO: against a ~21% HJ 2.5bb open, defend ~34% total (~6% 3-bet + ~29% call). Fold weak offsuit kings/queens/aces (K8o, Q8o, A5o) that get dominated by HJ\'s tighter range.'
     },
     {
       id: 'btn_squeeze',
@@ -2681,7 +2682,7 @@
         ['98s', { call: 85 }], ['87s', { call: 75 }], ['76s', { call: 65 }], ['65s', { call: 50 }],
         ['AQo+', { big: 100 }], ['AJo', { big: 65 }], ['KQo', { big: 75 }]
       ]),
-      note: 'With HJ opening and CO flatting (capped!), squeeze in position to ~10.5bb (~4.2x) with a linear value + A5s/A4s blocker range (~9.5%). Over-call pocket pairs (55–99) and suited connectors that print implied odds multiway IP.'
+      note: 'With HJ opening and CO flatting (capped!), squeeze in position to ~10.5bb (~4.2x) with a linear value + A5s/A4s blocker range (~8%). Over-call pocket pairs (55–99) and suited connectors that print implied odds multiway IP.'
     },
     {
       id: 'btn_vs_sb_3bet',
@@ -2707,7 +2708,7 @@
         ['AKo', { big: 100 }], ['AQo', { big: 55, call: 45 }], ['AJo', { big: 50, call: 45 }], ['ATo', { big: 35, call: 35 }],
         ['KQo', { big: 60, call: 40 }], ['KJo', { big: 40, call: 35 }], ['QJo', { call: 50 }]
       ]),
-      note: 'Because SB plays a wide, linear ~15% 3-bet/fold strategy (without weak polar trash), defend ~50% IP by flatting pairs & suited hands and 4-betting ~23.5bb (~2.1x) with QQ+/AK plus AQo/KQo/AJo/A5s/A4s blockers.'
+      note: 'Because SB plays a wide, linear ~15% 3-bet/fold strategy (without weak polar trash), defend ~38% IP (~12% 4-bet + ~26% call) by flatting pairs & suited hands and 4-betting ~23.5bb (~2.1x) with QQ+/AK plus AQo/KQo/AJo/A5s/A4s blockers.'
     },
     {
       id: 'bb_vs_btn_4bet',
@@ -3783,7 +3784,7 @@
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Chk', SB: 'Fold', BB: 'Fold' },
-      note: 'Low connected 3-bet pots (8♣7♣4♦) smash CO\'s 3-bet-calling range (88, 77, 98s, 76s). Solver checks back ~89% of BTN\'s range here! Avoid auto-c-betting overpairs and Ace-highs into CO\'s nut advantage.'
+      note: 'Low connected 3-bet pots (8♣7♣4♦) smash CO\'s 3-bet-calling range (88, 77, 98s, 76s). Solver checks back ~85% of BTN\'s range here! Avoid auto-c-betting overpairs and Ace-highs into CO\'s nut advantage.'
     },
     {
       id: 'pf_3bp_bb_oop', tables: ['9max', '6max'], category: 'postflop',
@@ -3794,7 +3795,7 @@
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Wait', SB: 'Fold' },
-      note: 'As the OOP 3-bettor at low SPR (~3.8) on dry K♠9♦4♣, BB holds a massive nut & top-pair advantage (AA, KK, AK, KQ). Small 33% c-bets cleanly deny equity to BTN\'s float hands and build pots for 2-street stack-offs.'
+      note: 'As the OOP 3-bettor at shallow SPR (~3.8) on dry K♠9♦4♣, BB holds a massive nut & top-pair advantage (AA, KK, AK, KQ). Solver range-bets ~100% heavily favoring LARGE 75% (~82%) alongside selective 33% (~18%) to build pots for clean 2-street stack-offs.'
     },
     {
       id: 'pf_3bp_face_cbet', tables: ['9max', '6max'], category: 'postflop',
@@ -3887,7 +3888,7 @@
       sliderMin: 13.5, sliderMax: 38.0, sliderStep: 0.5, presets: [15.0, 19.0, 24.0, 29.0, 35.0],
       labels: { big: 'Raise ~24bb', call: 'Call 6.8bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Bet', SB: 'Fold' },
-      note: 'The K♥ turn hits BTN\'s strong Ace-high/King-high barreling range hard while upgrading BB\'s KQ/KJ floats to strong 2nd pair. Facing a 75% turn barrel (6.8bb into 9.1bb), fold weak 7x/pocket pairs without equity, call Ax and strong Kx, and raise two pair+/sets.'
+      note: 'The K♥ turn smashes BTN\'s Ax/Kx barreling range hard! Facing a large 75% turn barrel (6.8bb into 9.1bb), call down Ax, two-pair, and sets (raising only rarely, ~1%), while folding crushed middle pairs (Kx without two-pair), weak 7x, pocket pairs, and 4-out gutshots.'
     },
 
     // ---------- PACK C: 6 MORE CORE SRP FLOPS ----------
@@ -4001,7 +4002,8 @@
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Chk', HJ: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Fold' },
-      note: 'Tight 3-bet pot (CO vs LJ) on K♦T♠4♦: CO holds AK/KK/AA/KQs while LJ caps below KK/AA. C-bet high frequency using small 33% and selective 75% sizes to pressure JJ/QQ and flush/straight draws.'
+      posActions6: { UTG: 'Chk', HJ: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Fold' },
+      note: 'Tight 3-bet pot (CO vs LJ/UTG) on K♦T♠4♦: CO holds AK/KK/AA/KQs while LJ caps below KK/AA. Range-bet small 33% (~99%!) to pressure JJ/QQ and flush/straight draws cheaply.'
     },
 
     // ---------- PACK C: 4 MORE TURN DRILLS ----------
@@ -4039,7 +4041,7 @@
       sliderMin: 25, sliderMax: 150, sliderStep: 5, presets: [33, 50, 75, 100, 150],
       labels: { big: 'Bet 100%', small: 'Bet 50%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: 'The A♠ turn is a dream barrel card for CO: you hold every strong Ace (AK/AQ/AJ/AT) plus 9x trips while BB\'s 4x and pocket pairs (55–88) shrink into bluff-catchers. Fire polarized with Ax/9x and air bluffs.'
+      note: 'After c-betting 9♥9♣4♦ and getting called, the A♠ turn actually plays way-ahead/way-behind: solver checks back ~86% of CO\'s range! Check back Ax and pocket pairs for pot control/trapping, while betting selectively (~14%) primarily with 9x trips, full houses, and sparse air bluffs.'
     },
     {
       id: 'pf_turn_probe', tables: ['9max', '6max'], category: 'postflop',
@@ -4075,7 +4077,7 @@
       sliderMin: 25, sliderMax: 150, sliderStep: 5, presets: [33, 50, 75, 100, 150],
       labels: { big: 'Bet 100%', small: 'Bet 50%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Chk', SB: 'Fold', BB: 'Fold' },
-      note: 'At ~3.2 SPR in a 3-bet pot turn on A♠J♦5♣ 8♥, a 50–100% barrel sets up an easy river jam with AK/AQ/AJ/sets while letting medium pairs (QQ/KK/JJ/TT) check back for pot control.'
+      note: 'At ~3.2 SPR in a 3-bet pot turn on A♠J♦5♣ 8♥, skip 100% pot completely — a 50% barrel (~35% freq) already sets up a clean river jam! Barrel sets, two-pair, and gutshot/OESD draws at 50% while checking back most one-pair Ax and pocket pairs (~65%) for pot control.'
     },
 
     // ---------- PACK C: 4 EXACT CFR RIVER DRILLS ----------
@@ -4095,7 +4097,7 @@
       sliderMin: 25, sliderMax: 150, sliderStep: 5, presets: [33, 50, 75, 100, 150],
       labels: { big: 'Bet 100%', small: 'Bet 50%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: 'After checking back the K♥ turn, river is a classic thin-value & bluff spot: value bet Ax and strong Kx against BB\'s 7x/Kx bluff-catchers, check back medium pairs (7x/88–QQ), and bluff busted low hands that cannot win at showdown.'
+      note: 'After checking back the K♥ turn, river is a textbook polarized value & bluff spot (~69% check overall): value bet strong Ax (AT+) small (50%) and two-pair+/sets big (100%), check back weak Ax, Kx, and pocket pairs (7x/88–QQ), and bluff busted low hands with zero showdown value.'
     },
     {
       id: 'pf_riv_missed_fd', tables: ['9max', '6max'], category: 'postflop',
@@ -4870,8 +4872,13 @@
       const isJam = s.effStack && state.sliderVal >= s.effStack - 0.5;
       $('sliderLbl').textContent = heroIsIP ? 'Raise Sizing' : 'Check-Raise Sizing';
       readout = isJam ? `All-In ${state.sliderVal.toFixed(1)} bb` : `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.facingBet).toFixed(1)}x bet)`;
+    } else if (s.category === 'vs3bet') {
+      const isJam = s.isFacing4Bet && state.sliderVal >= 99.5;
+      $('sliderLbl').textContent = s.isFacing4Bet ? '5-Bet Jam Sizing' : '4-Bet Sizing';
+      readout = isJam ? `All-In ${state.sliderVal.toFixed(1)} bb` : `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.openSize).toFixed(1)}x)`;
     } else if (s.category === 'vsopen') {
-      $('sliderLbl').textContent = '3-Bet Sizing';
+      const isSqz = s.id === 'bb_squeeze' || s.id === 'btn_squeeze';
+      $('sliderLbl').textContent = isSqz ? 'Squeeze Sizing' : '3-Bet Sizing';
       readout = `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.openSize).toFixed(1)}x open)`;
     } else if (s.isIsoSpot || s.isBbCheckSpot) {
       $('sliderLbl').textContent = 'Iso-Raise Sizing';
@@ -4897,12 +4904,16 @@
       });
     });
 
-    // Live GTO Math Strip (accounts for Hero's posted blinds & Villain's prior bet/open)
+    // Live GTO Math Strip (accounts for Hero's prior bets/blinds & Villain's prior bet/open)
     let cells = [];
     if (isBet) {
       const curPot = s.facingBet ? (s.pot + s.facingBet) : s.pot;
-      const heroIn = s.category === 'postflop' ? 0 : (s.heroPos === 'BB' ? 1.0 : (s.heroPos === 'SB' ? 0.5 : 0));
-      const vilIn = s.facingBet ? s.facingBet : (s.category === 'vsopen' ? s.openSize : (s.isIsoSpot || s.isBbCheckSpot ? 1.0 : 0));
+      const heroIn = s.category === 'postflop'
+        ? 0
+        : (s.category === 'vs3bet' ? Math.max(0, s.openSize - s.toCall) : (s.heroPos === 'BB' ? 1.0 : (s.heroPos === 'SB' ? 0.5 : 0)));
+      const vilIn = s.facingBet
+        ? s.facingBet
+        : ((s.category === 'vsopen' || s.category === 'vs3bet') ? s.openSize : (s.isIsoSpot || s.isBbCheckSpot ? 1.0 : 0));
       const risk = Math.max(0.1, betExact - heroIn);
       const vilCall = Math.max(0.1, betExact - vilIn);
       const alpha = Math.round((risk / (curPot + risk)) * 100);
@@ -4913,16 +4924,20 @@
         { k: 'Villain Pot Odds', v: `${vilPotOdds}%` },
         { k: 'GTO Value : Bluff', v: `${vbRatio} : 1` }
       ];
-    } else if (s.facingBet > 0 || (s.category === 'vsopen' && s.toCall > 0)) {
-      const bet = s.facingBet || s.openSize;
-      const vilRisk = (s.category === 'vsopen' && s.villainPos === 'SB') ? (s.openSize - 0.5) : bet;
-      const potBefore = s.facingBet ? s.pot : 1.5;
+    } else if (s.facingBet > 0 || ((s.category === 'vsopen' || s.category === 'vs3bet') && s.toCall > 0)) {
+      const isSqz = s.id === 'bb_squeeze' || s.id === 'btn_squeeze';
+      const vilPrevIn = s.facingBet ? 0
+        : (s.isFacing4Bet ? 2.5
+        : (s.category === 'vs3bet' ? (s.villainPos === 'BB' ? 1.0 : (s.villainPos === 'SB' ? 0.5 : 0))
+        : (s.category === 'vsopen' && s.villainPos === 'SB' ? 0.5 : 0)));
+      const vilRisk = Math.max(0.5, (s.facingBet || s.openSize) - vilPrevIn);
+      const potBefore = s.facingBet ? s.pot : Math.max(1.5, s.pot - vilRisk);
       const finalPot = (s.facingBet ? s.pot + s.facingBet : s.pot) + s.toCall;
       const reqEq = Math.round((s.toCall / finalPot) * 100);
       const mdf = Math.round((potBefore / (potBefore + vilRisk)) * 100);
       cells = [
         { k: 'Call Req. Equity', v: `${reqEq}%` },
-        { k: 'MDF (Defend)', v: `${mdf}%` },
+        isSqz ? { k: 'Dead Money Pot', v: `${s.pot.toFixed(1)} bb` } : { k: 'MDF (Defend)', v: `${mdf}%` },
         { k: 'Pot After Call', v: `${finalPot.toFixed(1)} bb` }
       ];
     } else if (s.toCall > 0) {
@@ -5334,6 +5349,13 @@
     }
     if (s.category === 'vs3bet') {
       const isWheelAce = /^A[2-5]s$/.test(lbl);
+      if (s.isFacing4Bet) {
+        if (mix.big >= 70 && isWheelAce) return `Polar 5-Bet Jam Bluff — blocks AA/AK while retaining nut-flush & wheel equity if called.`;
+        if (mix.big >= 70) return `Value 5-Bet Jam — premium hand strong enough to get 100bb in against ${s.villainPos}'s 4-bet range.`;
+        if (mix.call >= 65) return `4-Bet Pot Defend — strong pot odds (26% req. equity) let suited broadways & 99–JJ call profitably in a low-SPR 4-bet pot.`;
+        if (mix.fold >= 70) return `Disciplined Fold vs 4-Bet — weak 3-bet bluffs & dominated hands fold cleanly against ${s.villainPos}'s polarized 4-bet.`;
+        return `Mixed 5-Bet / Call / Fold — borderline hand near the defense threshold vs ${s.villainPos}'s 4-bet.`;
+      }
       if (mix.big >= 70 && isWheelAce) return `Polar 4-Bet Bluff — holds Ace blockers to AA/AK while retaining nut-flush equity if called.`;
       if (mix.big >= 70) return `Value 4-Bet — premium hand strong enough to play for stacks against ${s.villainPos}'s 3-bet range.`;
       if (mix.call >= 65) return `3-Bet Pot Defend — realizes equity well in a lower-SPR 3-bet pot without turning a playable hand into a bluff.`;
@@ -5503,16 +5525,21 @@
     `;
 
     if (s.facingBet > 0 || ((s.category === 'vsopen' || s.category === 'vs3bet') && s.toCall > 0)) {
-      const bet = s.facingBet || s.openSize;
-      const vilRisk = (s.category === 'vsopen' && s.villainPos === 'SB') ? (s.openSize - 0.5) : bet;
-      const potBefore = s.facingBet ? s.pot : 1.5;
+      const isSqz = s.id === 'bb_squeeze' || s.id === 'btn_squeeze';
+      const vilPrevIn = s.facingBet ? 0
+        : (s.isFacing4Bet ? 2.5
+        : (s.category === 'vs3bet' ? (s.villainPos === 'BB' ? 1.0 : (s.villainPos === 'SB' ? 0.5 : 0))
+        : (s.category === 'vsopen' && s.villainPos === 'SB' ? 0.5 : 0)));
+      const vilRisk = Math.max(0.5, (s.facingBet || s.openSize) - vilPrevIn);
+      const potBefore = s.facingBet ? s.pot : Math.max(1.5, s.pot - vilRisk);
       const finalPot = (s.facingBet ? s.pot + s.facingBet : s.pot) + s.toCall;
       const reqEq = Math.round((s.toCall / finalPot) * 100);
       const mdf = Math.round((potBefore / (potBefore + vilRisk)) * 100);
       const raiseSummary = (s.facingBet > 0 && sRaises && sRaises.length >= 2)
         ? `Solved Raises: ${sRaises.map(r => (r.isAllIn ? `All-In ${r.size}bb` : `${r.size}bb`)).join(' / ')}`
-        : `Optimal Raise: ${state.heroEval.optSize || s.optimalSize}bb`;
-      $('coachMath').textContent = `GTO Odds · Pot Odds: ${reqEq}% req. equity · MDF: defend ${mdf}% · ${raiseSummary}`;
+        : (s.isFacing4Bet ? `Optimal 5-Bet Jam: ${s.optimalSize}bb` : (isSqz ? `Optimal Squeeze: ${s.optimalSize}bb` : `Optimal Raise: ${state.heroEval.optSize || s.optimalSize}bb`));
+      const midStat = isSqz ? `Dead Money: ${s.pot}bb` : `MDF: defend ${mdf}%`;
+      $('coachMath').textContent = `GTO Odds · Pot Odds: ${reqEq}% req. equity · ${midStat} · ${raiseSummary}`;
     } else if (s.sizeUnit === 'pct') {
       const optExact = s.pot * state.heroEval.optSize / 100;
       const alpha = Math.round((optExact / (s.pot + optExact)) * 100);
@@ -5629,6 +5656,27 @@
     }
 
     if (s.category === 'vs3bet') {
+      if (s.isFacing4Bet) {
+        if (userAction === 'fold') {
+          return {
+            key: 'vs4b_fold',
+            title: 'Over-Folding vs 4-Bets',
+            rule: 'With 26% pot odds vs a 24bb 4-bet, defend suited broadways, 99–JJ, and jam KK+/AK/QQ + A5s/A4s blockers.'
+          };
+        }
+        if (userAction === 'call' && optAct === 'fold') {
+          return {
+            key: 'vs4b_call',
+            title: 'Over-Calling Facing 4-Bets',
+            rule: 'Fold weak offsuit 3-bet bluffs and dominated hands against a polarized 4-bet.'
+          };
+        }
+        return {
+          key: 'vs4b_jam',
+          title: '5-Bet Jam Selection vs 4-Bets',
+          rule: '5-bet jam 100bb with KK+/AK/QQ plus A5s/A4s blockers; flat suited broadways & 99–JJ rather than min-raising.'
+        };
+      }
       if (userAction === 'fold') {
         return {
           key: 'vs3b_fold',
