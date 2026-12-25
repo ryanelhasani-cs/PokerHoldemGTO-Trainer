@@ -1877,7 +1877,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.10 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Exact Stack Caps &amp; Live Re-Grade)</div>
+  <div class="version-foot" id="versionFoot">v2.11 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Full Session Sync)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -2941,43 +2941,50 @@
     SOLVER_LOADING[spotId] = fetch(`./solves/${spotId}.json`)
       .then(r => (r.ok ? r.json() : null))
       .then(pack => {
-        if (pack && pack.c) {
-          SOLVER_POSTFLOP[spotId] = pack;
-          const sp = POSTFLOP_SPOTS.find(x => x.id === spotId);
-          if (sp) {
-            sp.matrix = buildPostflopMatrix(sp);
-            if (state.spot && state.spot.id === spotId && state.heroCards && state.heroCards.length === 2) {
-              state.heroEval = postflopStrategyForCardPair(sp, state.heroCards[0], state.heroCards[1]);
-              if (state.answered) {
-                if (state.revealedOnly) {
-                  const curve = computeSizingCurve(sp, state.heroEval);
-                  const optPt = curve.points.find(p => p.isOptimal);
-                  state.selectedAction = optPt.action;
-                  if (optPt.action === 'bet') state.sliderVal = optPt.sizeVal;
-                  renderAll();
-                  populateBreakdownPanel({
-                    curve, userAction: optPt.action, userSizeVal: optPt.sizeVal, userEv: optPt.ev,
-                    evLoss: 0, isSolution: true, isGood: true, isClose: false, sizingDeltaNote: '', userIsEstimated: false
-                  });
-                } else if (state.lastGradeSnap && state.lastGradeSnap.spotId === spotId && state.lastGradeSnap.handNumber === state.handNumber && !state.lastGradeSnap.wasExact) {
-                  state.stats = { ...state.lastGradeSnap.prevStats };
-                  if (state.sessionLog.length && state.sessionLog[state.sessionLog.length - 1].spotId === spotId) {
-                    state.sessionLog.pop();
-                  }
-                  state.lastGradeSnap.wasExact = true;
-                  applyGradedSubmission(sp, state.lastGradeSnap.action, state.lastGradeSnap.sliderVal);
-                } else {
-                  renderAll();
-                }
-              } else {
+        if (!pack || !pack.c) {
+          delete SOLVER_LOADING[spotId];
+          return null;
+        }
+        SOLVER_POSTFLOP[spotId] = pack;
+        delete SOLVER_LOADING[spotId];
+        const sp = POSTFLOP_SPOTS.find(x => x.id === spotId);
+        if (sp) {
+          sp.matrix = buildPostflopMatrix(sp);
+          regradeProvisionalEntriesForSpot(sp);
+          if (state.spot && state.spot.id === spotId && state.heroCards && state.heroCards.length === 2) {
+            state.heroEval = postflopStrategyForCardPair(sp, state.heroCards[0], state.heroCards[1]);
+            if (state.answered) {
+              if (state.revealedOnly) {
+                const curve = computeSizingCurve(sp, state.heroEval);
+                const optPt = curve.points.find(p => p.isOptimal);
+                state.selectedAction = optPt.action;
+                if (optPt.action === 'bet') state.sliderVal = optPt.sizeVal;
                 renderAll();
+                populateBreakdownPanel({
+                  curve, userAction: optPt.action, userSizeVal: optPt.sizeVal, userEv: optPt.ev,
+                  evLoss: 0, isSolution: true, isGood: true, isClose: false, sizingDeltaNote: '', userIsEstimated: false
+                });
+              } else {
+                const g = evaluateDrillGrade(sp, state.heroEval, state.selectedAction, state.sliderVal);
+                state.sliderVal = g.sliderVal;
+                renderAll();
+                populateBreakdownPanel({
+                  curve: g.curve, userAction: state.selectedAction, userSizeVal: g.sliderVal,
+                  userEv: g.userEv, evLoss: g.evLoss, isSolution: false, isGood: g.isGood, isClose: g.isClose,
+                  sizingDeltaNote: g.sizingDeltaNote, userIsEstimated: g.userIsEstimated
+                });
               }
+            } else {
+              renderAll();
             }
           }
         }
         return pack;
       })
-      .catch(() => null);
+      .catch(() => {
+        delete SOLVER_LOADING[spotId];
+        return null;
+      });
     return SOLVER_LOADING[spotId];
   }
 
@@ -5356,7 +5363,7 @@
   // =========================================================
   // 7. GRADING, SOLUTION BREAKDOWN & COACHING
   // =========================================================
-  function describeHandRole(s, lbl, heroEval) {
+  function describeHandRole(s, lbl, heroEval, optPt = null) {
     const mix = heroEval.mix;
     const heroP = heroPositionFor(s);
     if (s.category === 'open') {
@@ -5416,6 +5423,12 @@
 
     if (s.facingBet > 0) {
       const optIsJam = heroEval.solverRaises && heroEval.solverRaises.some(r => r.isAllIn && r.size === heroEval.optSize && r.p >= 25);
+      if (optPt && optPt.action === 'call' && mix.big >= 65) {
+        return `${label} (Mixed Call / ${heroIsIP ? 'Raise' : 'Check-Raise'}) — Calling holds the top EV here while mixing ${optIsJam ? 'jams' : `${raiseVerb}s`} (${mix.big}%) stays balanced.`;
+      }
+      if (optPt && optPt.action === 'bet' && mix.call >= 65) {
+        return `${label} (Mixed ${heroIsIP ? 'Raise' : 'Check-Raise'} / Call) — ${optPt.isAllIn ? 'Jamming' : 'Raising'} holds the top EV here while calling (${mix.call}%) keeps villain's bluffs in.`;
+      }
       if (mix.big >= 65) {
         if (made === 'monster' || made === 'strong') {
           return `${label} (${optIsJam ? 'Nutted Value Jam' : 'Fast-Play Value'}) — ${optIsJam ? `jam all-in (${heroEval.optSize}bb)` : `${raiseVerb}`} for maximum value against villain's ${betPct}% ${street} bet.`;
@@ -5450,6 +5463,13 @@
     }
 
     const totalBet = (mix.big || 0) + (mix.small || 0);
+    const szDesc = (mix.big || 0) >= (mix.small || 0) ? `large (${s.bigPct || 75}% pot)` : `small (${s.smallPct || 33}% pot)`;
+    if (optPt && optPt.action === 'call' && totalBet >= 65) {
+      return `${label} (Mixed Check / ${streetCap} Bet) — Check holds the top EV here while mixing ${szDesc} bets (${totalBet}% total bet) keeps both lines balanced.`;
+    }
+    if (optPt && optPt.action === 'bet' && mix.call >= 65) {
+      return `${label} (Mixed ${streetCap} Bet / Check) — Betting ${optPt.label} holds the top EV here while checking (${mix.call}%) protects your checking range.`;
+    }
     if (mix.call >= 65) {
       if (street === 'river') {
         if (made === 'monster' || made === 'strong' || made === 'overpair' || made === 'topPairGood' || made === 'topPairWeak' || made === 'medPair' || made === 'weakPair' || made === 'aceHigh') {
@@ -5463,7 +5483,6 @@
       return `${label} (Pot-Control Check) — prefers checking on this ${street} texture to realize equity cleanly without bloating the pot.`;
     }
     if (totalBet >= 65) {
-      const szDesc = (mix.big || 0) >= (mix.small || 0) ? `large (${s.bigPct || 75}% pot)` : `small (${s.smallPct || 33}% pot)`;
       if (made === 'monster' || made === 'strong') return `${label} (Nutted ${streetCap} Value) — bets ${szDesc} to build the pot immediately for maximum value.`;
       if (made === 'overpair' || made === 'topPairGood') return `${label} (${street === 'river' ? 'Thin River Value' : 'Strong Value'}) — bets ${szDesc} to extract from worse pairs${street === 'river' ? '.' : ' and deny free equity.'}`;
       if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return `${label} (High-Equity Semi-Bluff) — bets ${szDesc} to generate folds while keeping strong equity when called.`;
@@ -5547,7 +5566,7 @@
               : `${s.category === 'open' ? 'Open' : (s.category === 'vs3bet' ? (s.isFacing4Bet ? '5-Bet Jam' : '4-Bet') : (s.facingBet ? 'Raise' : (s.isIsoSpot || s.isBbCheckSpot ? 'Iso-Raise' : ((s.id === 'bb_squeeze' || s.id === 'btn_squeeze') ? 'Squeeze' : '3-Bet'))))} to ${optPt.label}`))
       : optPt.label;
 
-    const handRole = describeHandRole(s, state.heroLabel, state.heroEval);
+    const handRole = describeHandRole(s, state.heroLabel, state.heroEval, optPt);
     const sizingText = sizingDeltaNote ? `${sizingDeltaNote} ${s.note}` : s.note;
 
     const handShown = s.category === 'postflop' ? formatExactCards(state.heroCards) : state.heroLabel;
@@ -6098,6 +6117,7 @@
   }
 
   function resetDrillSession() {
+    state.sessionGen = (state.sessionGen || 0) + 1;
     state.stats = { hands: 0, good: 0, totalEvLoss: 0, streak: 0, bestStreak: 0 };
     state.sessionLog = [];
     state.goalDismissed = false;
@@ -6132,22 +6152,20 @@
     return lines.join('\n');
   }
 
-  function applyGradedSubmission(s, action, rawSliderVal) {
+  function evaluateDrillGrade(s, heroEval, action, rawSliderVal) {
     const cfg = sizingConfigFor(s);
     const sliderVal = action === 'bet'
       ? Math.max(cfg.min, Math.min(cfg.max, rawSliderVal))
       : rawSliderVal;
-    state.selectedAction = action;
-    state.sliderVal = sliderVal;
 
-    const mix = state.heroEval.mix;
-    const curve = computeSizingCurve(s, state.heroEval);
+    const mix = heroEval.mix;
+    const curve = computeSizingCurve(s, heroEval);
     const optPt = curve.points.find(p => p.isOptimal);
     const userEv = interpolateUserEv(curve, action, sliderVal);
     let evLoss = Math.max(0, +(curve.maxEv - userEv).toFixed(2));
 
     let chosenFreq = 0;
-    const sRaises = state.heroEval.solverRaises;
+    const sRaises = heroEval.solverRaises;
     if (action === 'fold') chosenFreq = mix.fold || 0;
     else if (action === 'call') chosenFreq = mix.call || 0;
     else {
@@ -6163,7 +6181,7 @@
       }
     }
 
-    const isExact = !!state.heroEval.isSolverExact;
+    const isExact = !!heroEval.isSolverExact;
     const exactBetPts = curve.points.filter(p => p.action === 'bet' && p.isExact);
     const userIsEstimated = isExact && action === 'bet' &&
       !exactBetPts.some(p => Math.abs(p.sizeVal - sliderVal) <= (s.sizeUnit === 'pct' ? 0.5 : 0.05));
@@ -6172,11 +6190,12 @@
     if (action === 'call' && s.category === 'open' && !s.isSbComplete) {
       sizingDeltaNote = 'Open-limping (calling 1bb) gives up fold equity and invites cheap multiway pots — raise or fold instead.';
     } else if (action === 'bet' && (mix.big + mix.small) >= 25) {
-      const optSz = (optPt && optPt.action === 'bet') ? optPt.sizeVal : state.heroEval.optSize;
+      const optIsBet = optPt && optPt.action === 'bet';
+      const optSz = optIsBet ? optPt.sizeVal : heroEval.optSize;
       const diff = sliderVal - optSz;
       const tol = s.sizeUnit === 'pct' ? 12 : (s.sizeUnit === 'xr_bb' ? 1.5 : 0.6);
       const smPct = s.smallPct || 33, bgPct = s.bigPct || 75;
-      if (Math.abs(diff) <= tol && chosenFreq >= 25 && !userIsEstimated) {
+      if (optIsBet && Math.abs(diff) <= tol && chosenFreq >= 25 && !userIsEstimated) {
         if (!isExact) evLoss = Math.min(evLoss, 0.03);
         sizingDeltaNote = `Spot-on sizing (${s.sizeUnit === 'pct' ? sliderVal + '%' : sliderVal.toFixed(1) + 'bb'} vs target ${s.sizeUnit === 'pct' ? optSz + '%' : optSz + 'bb'}).`;
       } else if (!userIsEstimated && chosenFreq >= 25) {
@@ -6197,11 +6216,60 @@
 
     const isGood = evLoss <= 0.10 || (chosenFreq >= 35 && evLoss <= 0.18);
     const isClose = !isGood && (evLoss <= 0.30 || chosenFreq >= 15);
-    const leak = classifyDrillLeak(s, state.heroEval, action, sliderVal, optPt, isGood);
+    const leak = classifyDrillLeak(s, heroEval, action, sliderVal, optPt, isGood);
+    return { sliderVal, curve, optPt, userEv, evLoss, chosenFreq, isExact, userIsEstimated, sizingDeltaNote, isGood, isClose, leak };
+  }
+
+  function regradeProvisionalEntriesForSpot(sp) {
+    let changed = 0, deltaGood = 0, deltaEv = 0;
+    for (const entry of state.sessionLog) {
+      if (entry.spotId !== sp.id || !entry.provisional || !entry.exactCards || entry.exactCards.length !== 2) continue;
+      const ev = postflopStrategyForCardPair(sp, parseCard(entry.exactCards[0]), parseCard(entry.exactCards[1]));
+      if (!ev.isSolverExact) continue;
+      const g = evaluateDrillGrade(sp, ev, entry.rawAction, entry.rawSliderVal);
+      deltaGood += (g.isGood ? 1 : 0) - (entry.isGood ? 1 : 0);
+      deltaEv += g.evLoss - (entry.evLoss || 0);
+      entry.userText = formatDrillActionText(sp, entry.rawAction, g.sliderVal);
+      entry.optText = formatDrillActionText(sp, g.optPt.action, g.optPt.sizeVal);
+      entry.evLoss = g.evLoss;
+      entry.isGood = g.isGood;
+      entry.isClose = g.isClose;
+      entry.leakKey = g.leak ? g.leak.key : null;
+      entry.leakTitle = g.leak ? g.leak.title : null;
+      entry.leakRule = g.leak ? g.leak.rule : null;
+      entry.provisional = false;
+      changed++;
+    }
+    if (!changed) return;
+    if (state.stats.hands === state.sessionLog.length) {
+      let good = 0, totalEv = 0, streak = 0, bestStreak = 0;
+      for (const e of state.sessionLog) {
+        totalEv += (e.evLoss || 0);
+        if (e.isGood) { good++; streak++; if (streak > bestStreak) bestStreak = streak; }
+        else streak = 0;
+      }
+      state.stats.good = good;
+      state.stats.totalEvLoss = +totalEv.toFixed(4);
+      state.stats.streak = streak;
+      state.stats.bestStreak = bestStreak;
+    } else {
+      state.stats.good = Math.max(0, state.stats.good + deltaGood);
+      state.stats.totalEvLoss = Math.max(0, +(state.stats.totalEvLoss + deltaEv).toFixed(4));
+    }
+    saveState();
+    renderStats();
+    if (state.summaryOpen) renderSummaryModal();
+  }
+
+  function submitAnswer() {
+    if (state.answered) { newHand(); return; }
+    const s = state.spot;
+    const g = evaluateDrillGrade(s, state.heroEval, state.selectedAction, state.sliderVal);
+    state.sliderVal = g.sliderVal;
 
     state.stats.hands++;
-    state.stats.totalEvLoss += evLoss;
-    if (isGood) {
+    state.stats.totalEvLoss = +(state.stats.totalEvLoss + g.evLoss).toFixed(4);
+    if (g.isGood) {
       state.stats.good++;
       state.stats.streak++;
       state.stats.bestStreak = Math.max(state.stats.bestStreak || 0, state.stats.streak);
@@ -6216,14 +6284,17 @@
       handLabel: state.heroLabel,
       exactHand: s.category === 'postflop' ? formatExactCards(state.heroCards) : state.heroLabel,
       exactCards: s.category === 'postflop' ? state.heroCards.map(c => c.str) : null,
-      userText: formatDrillActionText(s, action, sliderVal),
-      optText: formatDrillActionText(s, optPt.action, optPt.sizeVal),
-      evLoss,
-      isGood,
-      isClose,
-      leakKey: leak ? leak.key : null,
-      leakTitle: leak ? leak.title : null,
-      leakRule: leak ? leak.rule : null
+      rawAction: state.selectedAction,
+      rawSliderVal: g.sliderVal,
+      provisional: s.category === 'postflop' && !g.isExact,
+      userText: formatDrillActionText(s, state.selectedAction, g.sliderVal),
+      optText: formatDrillActionText(s, g.optPt.action, g.optPt.sizeVal),
+      evLoss: g.evLoss,
+      isGood: g.isGood,
+      isClose: g.isClose,
+      leakKey: g.leak ? g.leak.key : null,
+      leakTitle: g.leak ? g.leak.title : null,
+      leakRule: g.leak ? g.leak.rule : null
     });
     if (state.sessionLog.length > 200) state.sessionLog.shift();
     if (state.sessionGoal > 0 && state.sessionLog.length === state.sessionGoal) {
@@ -6236,23 +6307,10 @@
     renderAll();
 
     populateBreakdownPanel({
-      curve, userAction: action, userSizeVal: sliderVal,
-      userEv, evLoss, isSolution: false, isGood, isClose, sizingDeltaNote, userIsEstimated
+      curve: g.curve, userAction: state.selectedAction, userSizeVal: g.sliderVal,
+      userEv: g.userEv, evLoss: g.evLoss, isSolution: false, isGood: g.isGood, isClose: g.isClose,
+      sizingDeltaNote: g.sizingDeltaNote, userIsEstimated: g.userIsEstimated
     });
-  }
-
-  function submitAnswer() {
-    if (state.answered) { newHand(); return; }
-    const s = state.spot;
-    state.lastGradeSnap = {
-      spotId: s.id,
-      handNumber: state.handNumber,
-      wasExact: !!state.heroEval.isSolverExact,
-      prevStats: { ...state.stats },
-      action: state.selectedAction,
-      sliderVal: state.sliderVal
-    };
-    applyGradedSubmission(s, state.selectedAction, state.sliderVal);
   }
 
   // =========================================================
