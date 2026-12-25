@@ -1877,7 +1877,7 @@
     </div>
   </div>
 
-  <div class="version-foot" id="versionFoot">v2.7 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Upgraded General Engine)</div>
+  <div class="version-foot" id="versionFoot">v2.8 · Hold'em GTO Trainer (64 Spots · 36 Lazy CFR Solves · Exact River Jam & Weighted Ranges)</div>
 </div>
 
 <!-- DRILL SESSION SUMMARY MODAL -->
@@ -2964,12 +2964,32 @@
     const s2 = c2.str || (RANKS[c2.r] + c2.s);
     const row = pack.c[s1 + s2] || pack.c[s2 + s1];
     if (!row) return null;
+    const solverWeight = (row.length >= 7 && row[6] > 0) ? (row[6] / 10) : 1;
     if (spot.facingBet > 0) {
       const [big, call, fold, evB, evC, evF] = row;
+      if (pack.rSizes && pack.rSizes.length >= 2 && row.length >= 11) {
+        const pR1 = row[7], pR2 = row[8], evR1 = row[9] / 100, evR2 = row[10] / 100;
+        const r1 = { size: pack.rSizes[0], isAllIn: !!(pack.rAllIn && pack.rAllIn[0]), p: pR1, ev: evR1 };
+        const r2 = { size: pack.rSizes[1], isAllIn: !!(pack.rAllIn && pack.rAllIn[1]), p: pR2, ev: evR2 };
+        const bestR = (r2.p > r1.p || (r2.p === r1.p && r2.ev >= r1.ev)) ? r2 : r1;
+        return {
+          mix: { big, small: 0, call, fold },
+          optSize: bestR.size,
+          solverEv: { big: evB / 100, small: null, call: evC / 100, fold: evF / 100 },
+          solverRaises: [r1, r2],
+          solverWeight,
+          isSolverExact: true,
+          solverExpl: pack.expl
+        };
+      }
+      const rSize = (pack.rSizes && pack.rSizes[0]) || spot.optimalSize;
+      const rAllIn = !!(pack.rAllIn && pack.rAllIn[0]);
       return {
         mix: { big, small: 0, call, fold },
-        optSize: spot.optimalSize,
+        optSize: rSize,
         solverEv: { big: evB / 100, small: null, call: evC / 100, fold: evF / 100 },
+        solverRaises: [{ size: rSize, isAllIn: rAllIn, p: big, ev: evB / 100 }],
+        solverWeight,
         isSolverExact: true,
         solverExpl: pack.expl
       };
@@ -2982,6 +3002,7 @@
       mix: { big, small, call, fold: 0 },
       optSize,
       solverEv: { big: evB / 100, small: evS / 100, call: evC / 100, fold: null },
+      solverWeight,
       isSolverExact: true,
       solverExpl: pack.expl
     };
@@ -3614,39 +3635,28 @@
           m[lbl] = { big: 0, small: 0, call: 0, fold: 0, outOfRange: true, oorReason: reason };
           continue;
         }
-        let combos = 0, big = 0, small = 0, call = 0, fold = 0;
+        let combos = 0, wSum = 0, big = 0, small = 0, call = 0, fold = 0;
         const r1 = Math.min(r, c), r2 = Math.max(r, c);
+        const addCombo = (id1, id2) => {
+          if (boardSet.has(id1) || boardSet.has(id2)) return;
+          const res = postflopStrategyForCardPair(spot, parseCard(id1), parseCard(id2));
+          const cw = res.solverWeight || 1;
+          big += res.mix.big * cw; small += res.mix.small * cw; call += res.mix.call * cw; fold += res.mix.fold * cw;
+          wSum += cw;
+          combos++;
+        };
         if (r === c) {
           for (let s1 = 0; s1 < 4; s1++)
-            for (let s2 = s1 + 1; s2 < 4; s2++) {
-              const id1 = RANKS[r1] + SUITS[s1], id2 = RANKS[r2] + SUITS[s2];
-              if (boardSet.has(id1) || boardSet.has(id2)) continue;
-              const res = postflopStrategyForCardPair(spot, parseCard(id1), parseCard(id2));
-              big += res.mix.big; small += res.mix.small; call += res.mix.call; fold += res.mix.fold;
-              combos++;
-            }
+            for (let s2 = s1 + 1; s2 < 4; s2++) addCombo(RANKS[r1] + SUITS[s1], RANKS[r2] + SUITS[s2]);
         } else if (r < c) {
-          for (let s = 0; s < 4; s++) {
-            const id1 = RANKS[r1] + SUITS[s], id2 = RANKS[r2] + SUITS[s];
-            if (boardSet.has(id1) || boardSet.has(id2)) continue;
-            const res = postflopStrategyForCardPair(spot, parseCard(id1), parseCard(id2));
-            big += res.mix.big; small += res.mix.small; call += res.mix.call; fold += res.mix.fold;
-            combos++;
-          }
+          for (let s = 0; s < 4; s++) addCombo(RANKS[r1] + SUITS[s], RANKS[r2] + SUITS[s]);
         } else {
           for (let s1 = 0; s1 < 4; s1++)
-            for (let s2 = 0; s2 < 4; s2++) {
-              if (s1 === s2) continue;
-              const id1 = RANKS[r1] + SUITS[s1], id2 = RANKS[r2] + SUITS[s2];
-              if (boardSet.has(id1) || boardSet.has(id2)) continue;
-              const res = postflopStrategyForCardPair(spot, parseCard(id1), parseCard(id2));
-              big += res.mix.big; small += res.mix.small; call += res.mix.call; fold += res.mix.fold;
-              combos++;
-            }
+            for (let s2 = 0; s2 < 4; s2++) if (s1 !== s2) addCombo(RANKS[r1] + SUITS[s1], RANKS[r2] + SUITS[s2]);
         }
-        m[lbl] = combos === 0
-          ? { big: 0, small: 0, call: 0, fold: 0, outOfRange: true }
-          : { big: Math.round(big / combos), small: Math.round(small / combos), call: Math.round(call / combos), fold: Math.round(fold / combos), outOfRange: false };
+        m[lbl] = (combos === 0 || wSum <= 0)
+          ? { big: 0, small: 0, call: 0, fold: 0, w: 0, outOfRange: true }
+          : { big: Math.round(big / wSum), small: Math.round(small / wSum), call: Math.round(call / wSum), fold: Math.round(fold / wSum), w: wSum, outOfRange: false };
       }
     }
     return m;
@@ -3673,7 +3683,7 @@
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', BTN: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: 'Paired low boards favor the preflop raiser, but GTO skips big bets entirely and mixes small 30% c-bets (~48%) with checks (~52%). Bet trips/boats and selective pairs/bluffs small while checking back overpairs (~65%) and Ace-highs to protect your check-back range.'
+      note: 'Paired low boards favor the preflop raiser, but GTO skips big bets entirely and mixes small 33% c-bets (~47%) with checks (~53%). Bet trips/boats and selective pairs/bluffs small while checking back overpairs (~65%) and Ace-highs to protect your check-back range.'
     },
     {
       id: 'pf_wet_jt', tables: ['9max', '6max'], category: 'postflop',
@@ -3706,7 +3716,7 @@
       sliderMin: 15, sliderMax: 150, sliderStep: 5, presets: [25, 33, 50, 75, 125],
       labels: { big: 'Bet 75%', small: 'Bet 33%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: 'On monotone flops (K♦8♦3♦), check ~55% overall—especially pairs holding a diamond, which are natural bluff-catchers. When betting, polarize: use 75% big (~25%) with flushes, top pair no-diamond, and the A♦ nut-flush blocker, alongside selective 30% small bets (~20%).'
+      note: 'On monotone flops (K♦8♦3♦), check ~55% overall—especially pairs holding a diamond, which are natural bluff-catchers. When betting, polarize: use 75% big (~25%) with flushes, top pair no-diamond, and the A♦ nut-flush blocker, alongside selective 33% small bets (~20%).'
     },
     {
       id: 'pf_broadway', tables: ['9max', '6max'], category: 'postflop',
@@ -4103,7 +4113,7 @@
       sliderMin: 25, sliderMax: 150, sliderStep: 5, presets: [33, 50, 75, 100, 150],
       labels: { big: 'Bet 100%', small: 'Bet 50%', call: 'Check' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', SB: 'Fold', BB: 'Chk' },
-      note: 'All flush and straight draws bricked on 3♣! On the river, polarize: jam/pot-bet sets, two-pair, and strong overpairs for value, balanced with busted draws (especially NON-spade bluffs that don\'t block BB\'s folding missed flush draws!).'
+      note: 'Front-door spade flush draws and high straight draws (KQ/Q9/98/87) bricked on 3♣ (only 54 makes a 6-high straight)! On the river, polarize: pot-bet sets, straights, two-pair, and strong overpairs for value, balanced with busted draws (especially NON-spade bluffs that don\'t block BB\'s folding missed flush draws!).'
     },
     {
       id: 'pf_riv_bluffcatch', tables: ['9max', '6max'], category: 'postflop',
@@ -4116,11 +4126,11 @@
         ['QJs-Q8s', { call: 100 }], ['JTs-J8s', { call: 100 }], ['T9s-T7s', { call: 100 }], ['98s-97s', { call: 100 }], ['87s-65s', { call: 85 }],
         ['AQo-AJo', { call: 75 }], ['KQo-KTo', { call: 90 }], ['QJo-QTo', { call: 100 }], ['JTo', { call: 100 }]
       ]),
-      board: ['Qs','Td','6s','2h','8c'], pot: 22.0, effStack: 89.0, facingBet: 16.5, toCall: 16.5, optimalSize: 55.0, sizeUnit: 'xr_bb',
-      sliderMin: 33.0, sliderMax: 89.0, sliderStep: 1.0, presets: [35.0, 45.0, 55.0, 70.0, 89.0],
-      labels: { big: 'Raise ~55bb', call: 'Call 16.5bb', fold: 'Fold' },
+      board: ['Qs','Td','6s','2h','8c'], pot: 22.0, effStack: 89.0, facingBet: 16.5, toCall: 16.5, optimalSize: 58.0, sizeUnit: 'xr_bb',
+      sliderMin: 33.0, sliderMax: 89.0, sliderStep: 1.0, presets: [38.0, 48.0, 58.0, 74.0, 89.0],
+      labels: { big: 'Raise / Jam', call: 'Call 16.5bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Bet', BTN: 'Fold', SB: 'Fold' },
-      note: 'Classic river bluff-catching! Facing a 75% polar bet (need 30% equity, MDF 57%), call strong Qx and blockers that DO NOT hold spades (holding a spade blocks CO\'s missed spade bluffs!), raise straights (J9/97), and fold missed draws.'
+      note: 'Classic river bluff-catching! Facing a 75% polar bet (need 30% equity, MDF 57%), call strong Qx and blockers that DO NOT hold spades (holding a spade blocks CO\'s missed spade bluffs!), jam/raise straights (J9/97) and select 99 blockers, call sets/two-pair, and fold missed draws.'
     },
     {
       id: 'pf_riv_flush_hit', tables: ['9max', '6max'], category: 'postflop',
@@ -4133,11 +4143,11 @@
         ['JTs-J8s', { call: 90 }], ['T9s-T7s', { call: 95 }], ['98s-96s', { call: 95 }], ['87s-54s', { call: 80 }],
         ['AQo-ATo', { call: 75 }], ['KQo-KJo', { call: 85 }], ['QJo-Q9o', { call: 100 }], ['JTo', { call: 85 }]
       ]),
-      board: ['Qh','9h','4c','2s','7h'], pot: 20.0, effStack: 90.0, facingBet: 20.0, toCall: 20.0, optimalSize: 60.0, sizeUnit: 'xr_bb',
-      sliderMin: 40.0, sliderMax: 90.0, sliderStep: 1.0, presets: [42.0, 52.0, 60.0, 75.0, 90.0],
-      labels: { big: 'Raise ~60bb', call: 'Call 20bb', fold: 'Fold' },
+      board: ['Qh','9h','4c','2s','7h'], pot: 20.0, effStack: 90.0, facingBet: 20.0, toCall: 20.0, optimalSize: 65.0, sizeUnit: 'xr_bb',
+      sliderMin: 40.0, sliderMax: 90.0, sliderStep: 1.0, presets: [45.0, 55.0, 65.0, 78.0, 90.0],
+      labels: { big: 'Raise / Jam', call: 'Call 20bb', fold: 'Fold' },
       posActions: { UTG: 'Fold', 'U+1': 'Fold', 'U+2': 'Fold', LJ: 'Fold', HJ: 'Fold', CO: 'Fold', BTN: 'Bet', SB: 'Fold' },
-      note: 'When the 7♥ completes the front-door flush and BTN fires pot (20bb into 20bb, MDF 50%), heart blockers rule the river! Call flushes and strong Qx/sets holding a high heart blocker (blocking BTN\'s nut flushes), while folding weak non-heart pairs.'
+      note: 'When the 7♥ completes the front-door flush and BTN fires pot (20bb into 20bb, MDF 50%), heart blockers rule! Jam all-in (90bb) with nut flushes (A♥x♥) and sparse A♥ blocker bluffs, call down baby flushes, sets, two pair, and strong Qx with heart blockers, and fold weak non-heart pairs.'
     }
   ];
 
@@ -4235,24 +4245,59 @@
         points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(raiseEv - pen).toFixed(2) });
       }
     } else if (spot.facingBet > 0) {
-      const opt = spot.optimalSize;
+      const opt = heroEval.optSize || spot.optimalSize;
       if (heroEval.isSolverExact && heroEval.solverEv) {
         const sev = heroEval.solverEv;
-        // Clamp tiny CFR residual noise so a 0%-freq action never outranks a played action
-        const playedMax = Math.max(
-          mix.fold > 0 ? sev.fold : -Infinity,
-          mix.call > 0 ? sev.call : -Infinity,
-          mix.big > 0 ? sev.big : -Infinity
-        );
-        const evFold = mix.fold === 0 ? Math.min(sev.fold, playedMax - 0.01) : sev.fold;
-        const evCall = mix.call === 0 ? Math.min(sev.call, playedMax - 0.01) : sev.call;
-        const evRaise = mix.big === 0 ? Math.min(sev.big, playedMax - 0.01) : sev.big;
-        points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: +evFold.toFixed(2) });
-        points.push({ key: 'call', label: 'Call', action: 'call', sizeVal: spot.toCall, ev: +evCall.toFixed(2) });
-        for (const m of [0.68, 0.85, 1.0, 1.22, 1.5]) {
-          const sz = Math.round(opt * m * 2) / 2;
-          const rel = (sz - opt) / opt;
-          points.push({ key: 'sz_' + sz, label: sz + 'bb', action: 'bet', sizeVal: sz, ev: +(evRaise - Math.pow(rel, 2) * 1.85).toFixed(2) });
+        const sRaises = heroEval.solverRaises && heroEval.solverRaises.length ? heroEval.solverRaises : null;
+        if (sRaises && sRaises.length >= 2) {
+          const [r1, r2] = sRaises;
+          const playedMax = Math.max(
+            mix.fold > 0 ? sev.fold : -Infinity,
+            mix.call > 0 ? sev.call : -Infinity,
+            r1.p > 0 ? r1.ev : -Infinity,
+            r2.p > 0 ? r2.ev : -Infinity
+          );
+          const evFold = mix.fold === 0 ? Math.min(sev.fold, playedMax - 0.01) : sev.fold;
+          const evCall = mix.call === 0 ? Math.min(sev.call, playedMax - 0.01) : sev.call;
+          const evR1 = r1.p === 0 ? Math.min(r1.ev, playedMax - 0.01) : r1.ev;
+          const evR2 = r2.p === 0 ? Math.min(r2.ev, playedMax - 0.01) : r2.ev;
+          points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: +evFold.toFixed(2), isExact: true, freq: mix.fold });
+          points.push({ key: 'call', label: 'Call', action: 'call', sizeVal: spot.toCall, ev: +evCall.toFixed(2), isExact: true, freq: mix.call });
+          const loSz = Math.round(Math.max(spot.sliderMin || (spot.facingBet * 2), r1.size * 0.72) * 2) / 2;
+          const midSz = Math.round(((r1.size + r2.size) / 2) * 2) / 2;
+          const penLo = Math.pow((loSz - r1.size) / r1.size, 2) * 1.85;
+          const evLo = +(evR1 - penLo).toFixed(2);
+          const evMid = +((evR1 + evR2) / 2).toFixed(2);
+          if (loSz < r1.size - 1) points.push({ key: 'sz_' + loSz, label: loSz + 'bb', action: 'bet', sizeVal: loSz, ev: evLo, isExact: false, freq: 0 });
+          points.push({ key: 'sz_' + r1.size, label: r1.size + 'bb', action: 'bet', sizeVal: r1.size, ev: +evR1.toFixed(2), isExact: true, freq: r1.p, isAllIn: r1.isAllIn });
+          if (midSz > r1.size + 1 && midSz < r2.size - 1) points.push({ key: 'sz_' + midSz, label: midSz + 'bb', action: 'bet', sizeVal: midSz, ev: evMid, isExact: false, freq: 0 });
+          points.push({ key: 'sz_' + r2.size, label: r2.isAllIn ? ('Jam ' + r2.size + 'bb') : (r2.size + 'bb'), action: 'bet', sizeVal: r2.size, ev: +evR2.toFixed(2), isExact: true, freq: r2.p, isAllIn: r2.isAllIn });
+        } else {
+          const rSz = sRaises ? sRaises[0].size : opt;
+          const rAllIn = !!(sRaises && sRaises[0].isAllIn);
+          const playedMax = Math.max(
+            mix.fold > 0 ? sev.fold : -Infinity,
+            mix.call > 0 ? sev.call : -Infinity,
+            mix.big > 0 ? sev.big : -Infinity
+          );
+          const evFold = mix.fold === 0 ? Math.min(sev.fold, playedMax - 0.01) : sev.fold;
+          const evCall = mix.call === 0 ? Math.min(sev.call, playedMax - 0.01) : sev.call;
+          const evRaise = mix.big === 0 ? Math.min(sev.big, playedMax - 0.01) : sev.big;
+          points.push({ key: 'fold', label: 'Fold', action: 'fold', sizeVal: 0, ev: +evFold.toFixed(2), isExact: true, freq: mix.fold });
+          points.push({ key: 'call', label: 'Call', action: 'call', sizeVal: spot.toCall, ev: +evCall.toFixed(2), isExact: true, freq: mix.call });
+          for (const m of [0.68, 0.85, 1.0, 1.22, 1.5]) {
+            const sz = m === 1.0 ? rSz : Math.round(rSz * m * 2) / 2;
+            const rel = (sz - rSz) / rSz;
+            points.push({
+              key: 'sz_' + sz,
+              label: (m === 1.0 && rAllIn) ? ('Jam ' + sz + 'bb') : (sz + 'bb'),
+              action: 'bet', sizeVal: sz,
+              ev: +(evRaise - Math.pow(rel, 2) * 1.85).toFixed(2),
+              isExact: m === 1.0,
+              freq: m === 1.0 ? mix.big : 0,
+              isAllIn: m === 1.0 && rAllIn
+            });
+          }
         }
       } else {
         const str = (heroEval.ev.strength || 40) / 100;
@@ -4285,29 +4330,29 @@
       const evChk = +(mix.call === 0 ? Math.min(sev.call, playedMax - 0.01) : sev.call).toFixed(2);
       const evSm = +(mix.small === 0 ? Math.min(sev.small, playedMax - 0.01) : sev.small).toFixed(2);
       const evBg = +(mix.big === 0 ? Math.min(sev.big, playedMax - 0.01) : sev.big).toFixed(2);
-      points.push({ key: 'call', label: 'Check', action: 'call', sizeVal: 0, ev: evChk });
+      points.push({ key: 'call', label: 'Check', action: 'call', sizeVal: 0, ev: evChk, isExact: true, freq: mix.call });
       if (smPct === 50 && bgPct === 100) {
         const ev33 = +(evSm - (evSm >= evBg ? 0.02 : 0.05)).toFixed(2);
-        const ev75 = +(Math.min(Math.max(evSm, evBg) - 0.01, (evSm + evBg) / 2)).toFixed(2);
+        const ev75 = +((evSm + evBg) / 2).toFixed(2);
         const ev125 = +(evBg - (evBg >= evSm ? 0.03 : 0.07)).toFixed(2);
         const ev150 = +(evBg - (evBg >= evSm ? 0.08 : 0.14)).toFixed(2);
-        points.push({ key: 'sz_33', label: '33%', action: 'bet', sizeVal: 33, ev: ev33 });
-        points.push({ key: 'sz_50', label: '50%', action: 'bet', sizeVal: 50, ev: evSm });
-        points.push({ key: 'sz_75', label: '75%', action: 'bet', sizeVal: 75, ev: ev75 });
-        points.push({ key: 'sz_100', label: '100%', action: 'bet', sizeVal: 100, ev: evBg });
-        points.push({ key: 'sz_125', label: '125%', action: 'bet', sizeVal: 125, ev: ev125 });
-        points.push({ key: 'sz_150', label: '150%', action: 'bet', sizeVal: 150, ev: ev150 });
+        points.push({ key: 'sz_33', label: '33%', action: 'bet', sizeVal: 33, ev: ev33, isExact: false });
+        points.push({ key: 'sz_50', label: '50%', action: 'bet', sizeVal: 50, ev: evSm, isExact: true, freq: mix.small });
+        points.push({ key: 'sz_75', label: '75%', action: 'bet', sizeVal: 75, ev: ev75, isExact: false });
+        points.push({ key: 'sz_100', label: '100%', action: 'bet', sizeVal: 100, ev: evBg, isExact: true, freq: mix.big });
+        points.push({ key: 'sz_125', label: '125%', action: 'bet', sizeVal: 125, ev: ev125, isExact: false });
+        points.push({ key: 'sz_150', label: '150%', action: 'bet', sizeVal: 150, ev: ev150, isExact: false });
       } else {
         const ev25 = +(evSm - (evSm >= evBg ? 0.02 : 0.04)).toFixed(2);
-        const ev50 = +(Math.min(Math.max(evSm, evBg) - 0.01, (evSm + evBg) / 2)).toFixed(2);
+        const ev50 = +((evSm + evBg) / 2).toFixed(2);
         const ev100 = +(evBg - (evBg >= evSm ? 0.03 : 0.06)).toFixed(2);
         const ev125 = +(evBg - (evBg >= evSm ? 0.08 : 0.12)).toFixed(2);
-        points.push({ key: 'sz_25', label: '25%', action: 'bet', sizeVal: 25, ev: ev25 });
-        points.push({ key: 'sz_33', label: '33%', action: 'bet', sizeVal: 33, ev: evSm });
-        points.push({ key: 'sz_50', label: '50%', action: 'bet', sizeVal: 50, ev: ev50 });
-        points.push({ key: 'sz_75', label: '75%', action: 'bet', sizeVal: 75, ev: evBg });
-        points.push({ key: 'sz_100', label: '100%', action: 'bet', sizeVal: 100, ev: ev100 });
-        points.push({ key: 'sz_125', label: '125%', action: 'bet', sizeVal: 125, ev: ev125 });
+        points.push({ key: 'sz_25', label: '25%', action: 'bet', sizeVal: 25, ev: ev25, isExact: false });
+        points.push({ key: 'sz_33', label: '33%', action: 'bet', sizeVal: 33, ev: evSm, isExact: true, freq: mix.small });
+        points.push({ key: 'sz_50', label: '50%', action: 'bet', sizeVal: 50, ev: ev50, isExact: false });
+        points.push({ key: 'sz_75', label: '75%', action: 'bet', sizeVal: 75, ev: evBg, isExact: true, freq: mix.big });
+        points.push({ key: 'sz_100', label: '100%', action: 'bet', sizeVal: 100, ev: ev100, isExact: false });
+        points.push({ key: 'sz_125', label: '125%', action: 'bet', sizeVal: 125, ev: ev125, isExact: false });
       }
     } else {
       const bBig = (mix.big || 0) / 100, bSm = (mix.small || 0) / 100;
@@ -4335,29 +4380,32 @@
       }
     }
 
+    const optPool = heroEval.isSolverExact ? points.filter(p => p.isExact !== false) : points;
     let maxEv = -Infinity;
-    for (const pt of points) if (pt.ev > maxEv) maxEv = pt.ev;
-    // On exact CFR spots, break near-ties (<=0.02bb Nash indifference) in favor of the highest-frequency solver action
+    for (const pt of optPool) if (pt.ev > maxEv) maxEv = pt.ev;
+    // On exact CFR spots, break near-ties (<=0.025bb Nash indifference) in favor of the highest-frequency solved action
     let bestPt = null, bestScore = -Infinity;
     for (const pt of points) {
-      const nearMax = (maxEv - pt.ev) <= (heroEval.isSolverExact ? 0.025 : 0.004);
       pt.isOptimal = false;
+      if (heroEval.isSolverExact && pt.isExact === false) continue;
+      const nearMax = (maxEv - pt.ev) <= (heroEval.isSolverExact ? 0.025 : 0.004);
       if (!nearMax) continue;
       let freq = 0;
-      if (pt.action === 'fold') freq = mix.fold || 0;
+      if (typeof pt.freq === 'number') freq = pt.freq;
+      else if (pt.action === 'fold') freq = mix.fold || 0;
       else if (pt.action === 'call') freq = mix.call || 0;
       else if (spot.category === 'postflop' && spot.facingBet === 0) {
         const smPct = spot.smallPct || 33;
         const bgPct = spot.bigPct || 75;
         freq = pt.sizeVal === smPct ? (mix.small || 0) : (pt.sizeVal === bgPct ? (mix.big || 0) : 0);
       } else {
-        freq = pt.sizeVal === spot.optimalSize ? (mix.big || 0) : 0;
+        freq = pt.sizeVal === (heroEval.optSize || spot.optimalSize) ? (mix.big || 0) : 0;
       }
       const score = freq * 10 - (maxEv - pt.ev) * 100;
       if (score > bestScore) { bestScore = score; bestPt = pt; }
     }
     if (bestPt) bestPt.isOptimal = true;
-    else for (const pt of points) if (Math.abs(pt.ev - maxEv) < 0.005) { pt.isOptimal = true; break; }
+    else for (const pt of optPool) if (Math.abs(pt.ev - maxEv) < 0.005) { pt.isOptimal = true; break; }
     return { points, maxEv };
   }
 
@@ -4812,13 +4860,16 @@
 
     let betExact = state.sliderVal;
     let readout = '';
+    const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
+    const heroIsIP = (posOrd[s.heroPos] ?? 8) > (posOrd[s.villainPos] ?? 1);
     if (s.sizeUnit === 'pct') {
       betExact = s.pot * state.sliderVal / 100;
-      $('sliderLbl').textContent = 'C-Bet Sizing';
+      $('sliderLbl').textContent = s.board && s.board.length === 5 ? 'River Bet Sizing' : (s.board && s.board.length === 4 ? 'Turn Bet Sizing' : 'C-Bet Sizing');
       readout = `${+betExact.toFixed(1)} bb (${state.sliderVal}% pot)`;
     } else if (s.sizeUnit === 'xr_bb') {
-      $('sliderLbl').textContent = 'Check-Raise Sizing';
-      readout = `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.facingBet).toFixed(1)}x bet)`;
+      const isJam = s.effStack && state.sliderVal >= s.effStack - 0.5;
+      $('sliderLbl').textContent = heroIsIP ? 'Raise Sizing' : 'Check-Raise Sizing';
+      readout = isJam ? `All-In ${state.sliderVal.toFixed(1)} bb` : `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.facingBet).toFixed(1)}x bet)`;
     } else if (s.category === 'vsopen') {
       $('sliderLbl').textContent = '3-Bet Sizing';
       readout = `${state.sliderVal.toFixed(1)} bb (${(state.sliderVal / s.openSize).toFixed(1)}x open)`;
@@ -4908,12 +4959,12 @@
         const lbl = handLabel(r, c);
         const cell = s.matrix[lbl];
         if (cell.outOfRange) continue;
-        const combos = r === c ? 6 : (r < c ? 4 : 12);
-        totCombos += combos;
-        wBig += combos * (cell.big || 0);
-        wSmall += combos * (cell.small || 0);
-        wCall += combos * (cell.call || 0);
-        wFold += combos * (cell.fold || 0);
+        const weight = (s.category === 'postflop' && cell.w > 0) ? cell.w : (r === c ? 6 : (r < c ? 4 : 12));
+        totCombos += weight;
+        wBig += weight * (cell.big || 0);
+        wSmall += weight * (cell.small || 0);
+        wCall += weight * (cell.call || 0);
+        wFold += weight * (cell.fold || 0);
       }
     }
     const pBig = totCombos ? Math.round(wBig / totCombos) : 0;
@@ -4921,8 +4972,9 @@
     const pCall = totCombos ? Math.round(wCall / totCombos) : 0;
     const pFold = totCombos ? Math.round(wFold / totCombos) : 0;
 
+    const pfStreetLbl = s.board && s.board.length === 5 ? 'River' : (s.board && s.board.length === 4 ? 'Turn' : 'Flop');
     $('chartTitle').textContent = s.category === 'postflop'
-      ? `${heroP} Flop Strategy`
+      ? `${heroP} ${pfStreetLbl} Strategy`
       : `${heroP} Range (${state.tableSize === '9max' ? '9-Max' : '6-Max'})`;
 
     const legItems = [];
@@ -5157,16 +5209,21 @@
     pts.forEach((p, i) => {
       const cx = xFor(i), cy = yFor(p.ev);
       const isOpt = p.isOptimal;
+      const isEst = p.isExact === false;
       if (p.action !== 'bet') {
         const barColor = p.action === 'call' ? 'var(--success,#22c55e)' : 'var(--muted-foreground,#71717a)';
         const barTop = Math.min(cy, y0), barH = Math.max(2, Math.abs(cy - y0));
         html += `<rect x="${(cx - 8).toFixed(1)}" y="${barTop.toFixed(1)}" width="16" height="${barH.toFixed(1)}" rx="3" fill="${barColor}" opacity="0.35" />`;
       }
-      html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isOpt ? 5 : 3.2}" fill="${isOpt ? 'var(--success,#22c55e)' : 'var(--primary,#2563eb)'}" stroke="var(--card,#ffffff)" stroke-width="1.5" />`;
+      if (isEst) {
+        html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.0" fill="var(--card,#ffffff)" stroke="var(--primary,#2563eb)" stroke-width="1.5" opacity="0.85" />`;
+      } else {
+        html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isOpt ? 5 : 3.4}" fill="${isOpt ? 'var(--success,#22c55e)' : 'var(--primary,#2563eb)'}" stroke="var(--card,#ffffff)" stroke-width="1.5" />`;
+      }
       if (isOpt) {
         html += `<text x="${cx.toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="middle" fill="var(--success,#16a34a)" font-size="9.5" font-weight="700" font-family="var(--font-mono,monospace)">★ ${p.ev >= 0 ? '+' : ''}${p.ev.toFixed(2)}</text>`;
       }
-      html += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--muted-foreground,#71717a)" font-size="8.5" font-family="var(--font-mono,monospace)">${p.label}</text>`;
+      html += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--muted-foreground,#71717a)" font-size="8.5" opacity="${isEst ? '0.72' : '1'}" font-family="var(--font-mono,monospace)">${p.label}</text>`;
     });
 
     if (showUserPick) {
@@ -5293,32 +5350,85 @@
       if (mix.fold >= 70) return `Disciplined Fold — dominated or under-realizes equity against ${s.villainPos}'s range.`;
       return `Mixed Threshold Hand — blends ${mix.big > 0 ? '3-betting' : 'calling'} and ${mix.fold > 0 ? 'folding' : 'calling'} to stay balanced.`;
     }
-    const { made, draw, label } = heroEval.ev;
+    const { made, draw, label, isFlush, isStraight, isSet, maxBoardSuit } = heroEval.ev;
+    const street = s.board && s.board.length === 5 ? 'river' : (s.board && s.board.length === 4 ? 'turn' : 'flop');
+    const streetCap = street[0].toUpperCase() + street.slice(1);
+    const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
+    const heroIsIP = (posOrd[s.heroPos] ?? 8) > (posOrd[s.villainPos] ?? 1);
+    const raiseVerb = heroIsIP ? 'raise' : 'check-raise';
+    const betPct = s.facingBet ? Math.round((s.facingBet / s.pot) * 100) : 0;
+    const isFlushComplete = s.board && s.board.length >= 4 && maxBoardSuit >= 3;
+
     if (s.facingBet > 0) {
-      if (made === 'monster' || made === 'strong') return `${label} (Fast-Play Value) — check-raise to build the pot now against strong top pairs & draws.`;
-      if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'oesd') return `${label} (Semi-Bluff / Defend) — strong equity + fold equity makes check-raising or calling clearly +EV.`;
-      if (made === 'overpair' || made === 'topPairGood' || made === 'topPairWeak') return `${label} (Bluff-Catcher / Call) — beats villain's bluffs and thin bets; calling keeps bluffs in.`;
-      if (made === 'medPair' || made === 'weakPair') return `${label} (Marginal Defend) — priced in vs small bets, folds more facing 75% pot pressure.`;
-      if (mix.fold >= 50) return `${label} (${mix.call >= 25 ? 'Marginal Fold / Peel' : 'Give Up'}) — ${s.texture === 'facing-big-cbet' ? 'facing 75% pot pressure, folding is preferred with occasional backdoor floats.' : 'lacks enough equity and clean outs to meet required pot odds.'}`;
-      return `${label} (Thin Peel / Float) — backdoor equity and cheap pot odds justify defending vs a small c-bet.`;
+      const optIsJam = heroEval.solverRaises && heroEval.solverRaises.some(r => r.isAllIn && r.size === heroEval.optSize && r.p >= 25);
+      if (mix.big >= 65) {
+        if (made === 'monster' || made === 'strong') {
+          return `${label} (${optIsJam ? 'Nutted Value Jam' : 'Fast-Play Value'}) — ${optIsJam ? `jam all-in (${heroEval.optSize}bb)` : `${raiseVerb}`} for maximum value against villain's ${betPct}% ${street} bet.`;
+        }
+        if (street === 'river') {
+          return `${label} (Polar River Bluff-${optIsJam ? 'Jam' : 'Raise'}) — uses key blockers to fold out villain's medium value hands on the river.`;
+        }
+        return `${label} (Semi-Bluff ${heroIsIP ? 'Raise' : 'Check-Raise'}) — combines fold equity with live outs/backdoors against villain's ${betPct}% ${street} bet.`;
+      }
+      if (mix.call >= 65) {
+        if (street === 'river' && (isSet || made === 'strong' || isFlush)) {
+          const why = isFlushComplete && !isFlush
+            ? 'with the flush completed on the river, calling beats bluffs & thin value without getting stacked by flushes.'
+            : (isFlush ? 'strong enough to call down profitably, but raising mostly gets called by better flushes.' : 'calling keeps villain\'s bluffs in while avoiding value-owning yourself against the nuts.');
+          return `${label} (River Call-Down / Bluff-Catcher) — ${why}`;
+        }
+        if (made === 'monster' || made === 'strong') {
+          return `${label} (Slow-Play / Trap Call) — ${heroIsIP ? 'in position, ' : ''}calling traps villain's bluffs and keeps their range wide on this ${street}.`;
+        }
+        if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd' || draw === 'oesd' || draw === 'gutshot') {
+          return `${label} (Equity Call) — clean outs and pot odds make calling villain's ${betPct}% ${street} bet clearly +EV.`;
+        }
+        return `${label} (${streetCap} Bluff-Catcher / Call) — beats villain's bluffs and thin bets; calling preserves showdown value against this ${betPct}% bet.`;
+      }
+      if (mix.fold >= 65) {
+        return `${label} (Disciplined ${streetCap} Fold) — facing a ${betPct}% pot ${street} bet, lacks enough equity or blockers to defend profitably.`;
+      }
+      if (mix.big >= 20 && mix.call >= 20) {
+        return `${label} (Mixed ${heroIsIP ? 'Raise' : 'Check-Raise'} / Call) — alternates between ${optIsJam ? 'jamming' : `${raiseVerb}ing`} and calling to stay balanced vs this ${betPct}% ${street} bet.`;
+      }
+      return `${label} (Threshold ${streetCap} Defend) — right on the MDF / indifference line facing a ${betPct}% pot ${street} bet.`;
     }
-    if (made === 'monster' || made === 'strong') return `${label} (Nutted Value) — builds the pot immediately using this texture's preferred sizing.`;
-    if (made === 'overpair' || made === 'topPairGood') return `${label} (Strong Value) — extracts from worse pairs and denies free equity to draws/overcards.`;
-    if (made === 'topPairWeak' || made === 'medPair' || made === 'weakPair') return `${label} (Medium Showdown Value) — prefers pot control (check or small bet) over bloating against better hands.`;
-    if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return `${label} (High-Equity Semi-Bluff) — wins immediately via folds AND retains strong equity when called.`;
-    if (draw === 'gutshot' || draw === 'bd') return `${label} (Bluff Candidate) — low showdown value with turn equity makes a great c-bet bluff.`;
-    return `${label} (Low Equity) — only bluffs when your range advantage lets small bets print folds; otherwise give up.`;
+
+    const totalBet = (mix.big || 0) + (mix.small || 0);
+    if (mix.call >= 65) {
+      if (street === 'river') {
+        if (made === 'monster' || made === 'strong' || made === 'overpair' || made === 'topPairGood' || made === 'topPairWeak' || made === 'medPair' || made === 'weakPair' || made === 'aceHigh') {
+          return `${label} (River Showdown Check) — enough showdown value to win at showdown without turning a bluff-catcher into a thin bet.`;
+        }
+        return `${label} (River Give-Up) — checks back rather than over-bluffing this river texture.`;
+      }
+      if (made === 'monster' || made === 'strong') {
+        return `${label} (Protected Check / Trap) — checks back frequently on this ${street} to protect your checking range and trap villain's probes.`;
+      }
+      return `${label} (Pot-Control Check) — prefers checking on this ${street} texture to realize equity cleanly without bloating the pot.`;
+    }
+    if (totalBet >= 65) {
+      const szDesc = (mix.big || 0) >= (mix.small || 0) ? `large (${s.bigPct || 75}% pot)` : `small (${s.smallPct || 33}% pot)`;
+      if (made === 'monster' || made === 'strong') return `${label} (Nutted ${streetCap} Value) — bets ${szDesc} to build the pot immediately for maximum value.`;
+      if (made === 'overpair' || made === 'topPairGood') return `${label} (${street === 'river' ? 'Thin River Value' : 'Strong Value'}) — bets ${szDesc} to extract from worse pairs${street === 'river' ? '.' : ' and deny free equity.'}`;
+      if (draw === 'comboDraw' || draw === 'nutFD' || draw === 'fd' || draw === 'oesd') return `${label} (High-Equity Semi-Bluff) — bets ${szDesc} to generate folds while keeping strong equity when called.`;
+      if (street === 'river') return `${label} (Polar River Bluff) — zero showdown value makes this a clean ${szDesc} bluff candidate to balance your value range.`;
+      if (draw === 'gutshot' || draw === 'bd') return `${label} (Bluff Candidate) — low showdown value with live equity makes a strong ${szDesc} ${street} bet.`;
+      return `${label} (Range / Bluff Bet) — bets ${szDesc} to leverage range advantage and win dead money.`;
+    }
+    return `${label} (Mixed ${streetCap} Play) — mixes betting (${totalBet}%) and checking (${mix.call}%) to keep both lines balanced.`;
   }
 
-  function populateBreakdownPanel({ curve, userAction, userSizeVal, userEv, evLoss, isSolution, isGood, isClose, sizingDeltaNote }) {
+  function populateBreakdownPanel({ curve, userAction, userSizeVal, userEv, evLoss, isSolution, isGood, isClose, sizingDeltaNote, userIsEstimated }) {
     const s = state.spot;
     const mix = state.heroEval.mix;
     const optPt = curve.points.find(p => p.isOptimal);
 
     const pill = $('verdictPill');
     const isExact = !!state.heroEval.isSolverExact;
+    const hasEstPts = isExact && curve.points.some(p => p.isExact === false);
     $('evChartTitleLabel').textContent = isExact
-      ? `Exact CFR Solver EV (bb · ≤${state.heroEval.solverExpl}% expl)`
+      ? `Exact CFR Solver EV (bb · ≤${state.heroEval.solverExpl}% expl)${hasEstPts ? ' · ○ est. size' : ''}`
       : 'Modeled EV by Sizing (bb)';
     if (isSolution) {
       pill.className = 'verdict-pill verdict-info';
@@ -5331,19 +5441,29 @@
         pill.textContent = evLoss <= 0.02 ? (isExact ? '✓ GTO Optimal' : '✓ Target Play') : '✓ Solid Play (In Mix)';
       } else if (isClose) {
         pill.className = 'verdict-pill verdict-warn';
-        pill.textContent = '≈ Close / Sizing Leak';
+        pill.textContent = userIsEstimated ? '≈ Close (Interpolated Size)' : '≈ Close / Sizing Leak';
       } else {
         pill.className = 'verdict-pill verdict-bad';
         pill.textContent = '✕ Suboptimal Play';
       }
-      $('evLossTag').textContent = `${isExact ? 'Solver EV Loss' : 'Est. EV Loss'}: ${evLoss === 0 ? '0.00' : '-' + evLoss.toFixed(2)} bb`;
+      const lossPrefix = !isExact ? 'Est. EV Loss' : (userIsEstimated ? 'Est. EV Loss (interpolated)' : 'Solver EV Loss');
+      $('evLossTag').textContent = `${lossPrefix}: ${evLoss === 0 ? '0.00' : '-' + evLoss.toFixed(2)} bb`;
       const callLbl = s.isBbCheckSpot || (s.category === 'postflop' && !s.facingBet) ? 'Check' : (s.category === 'open' || s.isIsoSpot ? 'Limp' : 'Call');
       const userLbl = userAction === 'fold' ? 'Fold' : (userAction === 'call' ? callLbl : (s.sizeUnit === 'pct' ? userSizeVal + '%' : userSizeVal.toFixed(1) + 'bb'));
       $('evChartLegend').textContent = `★ ${optPt.label} · ● You: ${userLbl}`;
     }
 
     const barSegs = [], lblSegs = [];
-    if (s.labels.big && mix.big > 0) {
+    const sRaises = state.heroEval.solverRaises;
+    if (s.facingBet > 0 && sRaises && sRaises.length >= 2) {
+      for (const r of sRaises) {
+        if (r.p > 0) {
+          const rLbl = r.isAllIn ? `All-In ${r.size}bb` : `Raise ${r.size}bb`;
+          barSegs.push(`<div class="bar-seg ${r.isAllIn ? 'c-big' : 'c-small'}" style="width:${r.p}%"></div>`);
+          lblSegs.push(`<span style="color:${r.isAllIn ? 'var(--destructive,#ef4444)' : 'var(--warning,#d97706)'};font-weight:700">${rLbl}: ${r.p}%</span>`);
+        }
+      }
+    } else if (s.labels.big && mix.big > 0) {
       barSegs.push(`<div class="bar-seg c-big" style="width:${mix.big}%"></div>`);
       lblSegs.push(`<span style="color:var(--destructive,#ef4444);font-weight:700">${s.labels.big}: ${mix.big}%</span>`);
     }
@@ -5367,7 +5487,9 @@
     const optSizeNote = optPt.action === 'bet'
       ? (s.sizeUnit === 'pct'
           ? `Bet ${optPt.label} (${+(s.pot * optPt.sizeVal / 100).toFixed(1)} bb)`
-          : `${s.category === 'open' ? 'Open' : (s.category === 'vs3bet' ? (s.isFacing4Bet ? '5-Bet Jam' : '4-Bet') : (s.facingBet ? 'Raise' : (s.isIsoSpot || s.isBbCheckSpot ? 'Iso-Raise' : ((s.id === 'bb_squeeze' || s.id === 'btn_squeeze') ? 'Squeeze' : '3-Bet'))))} to ${optPt.label}`)
+          : (optPt.isAllIn
+              ? `All-In Jam (${optPt.sizeVal}bb)`
+              : `${s.category === 'open' ? 'Open' : (s.category === 'vs3bet' ? (s.isFacing4Bet ? '5-Bet Jam' : '4-Bet') : (s.facingBet ? 'Raise' : (s.isIsoSpot || s.isBbCheckSpot ? 'Iso-Raise' : ((s.id === 'bb_squeeze' || s.id === 'btn_squeeze') ? 'Squeeze' : '3-Bet'))))} to ${optPt.label}`))
       : optPt.label;
 
     const handRole = describeHandRole(s, state.heroLabel, state.heroEval);
@@ -5387,7 +5509,10 @@
       const finalPot = (s.facingBet ? s.pot + s.facingBet : s.pot) + s.toCall;
       const reqEq = Math.round((s.toCall / finalPot) * 100);
       const mdf = Math.round((potBefore / (potBefore + vilRisk)) * 100);
-      $('coachMath').textContent = `GTO Odds · Pot Odds: ${reqEq}% req. equity · MDF: defend ${mdf}% · Optimal Raise: ${s.optimalSize}bb`;
+      const raiseSummary = (s.facingBet > 0 && sRaises && sRaises.length >= 2)
+        ? `Solved Raises: ${sRaises.map(r => (r.isAllIn ? `All-In ${r.size}bb` : `${r.size}bb`)).join(' / ')}`
+        : `Optimal Raise: ${state.heroEval.optSize || s.optimalSize}bb`;
+      $('coachMath').textContent = `GTO Odds · Pot Odds: ${reqEq}% req. equity · MDF: defend ${mdf}% · ${raiseSummary}`;
     } else if (s.sizeUnit === 'pct') {
       const optExact = s.pot * state.heroEval.optSize / 100;
       const alpha = Math.round((optExact / (s.pot + optExact)) * 100);
@@ -5433,7 +5558,10 @@
     if (s.isIsoSpot || s.isBbCheckSpot) return `Iso ${szTxt}`;
     if (s.category === 'vsopen') return `${(s.id === 'bb_squeeze' || s.id === 'btn_squeeze') ? 'Squeeze' : '3-Bet'} ${szTxt}`;
     if (s.category === 'vs3bet') return `${s.isFacing4Bet ? '5-Bet' : '4-Bet'} ${szTxt}`;
-    if (s.facingBet > 0) return `Raise ${szTxt}`;
+    if (s.facingBet > 0) {
+      if (s.effStack && sizeVal >= s.effStack - 0.5) return `All-In ${szTxt}`;
+      return `Raise ${szTxt}`;
+    }
     return `Bet ${szTxt}`;
   }
 
@@ -5565,26 +5693,126 @@
       };
     }
 
-    // Postflop leaks
+    // Postflop leaks (street-aware: Flop / Turn / River + bet-size & position aware)
+    const pfStreet = s.board && s.board.length === 5 ? 'river' : (s.board && s.board.length === 4 ? 'turn' : 'flop');
+    const pfBetPct = s.facingBet ? Math.round((s.facingBet / s.pot) * 100) : 0;
+    const posOrd = { SB: 0, BB: 1, UTG: 2, 'U+1': 3, 'U+2': 4, LJ: 5, HJ: 6, CO: 7, BTN: 8 };
+    const pfHeroIP = (posOrd[s.heroPos] ?? 8) > (posOrd[s.villainPos] ?? 1);
+
     if (s.facingBet > 0) {
       if (userAction === 'fold') {
+        if (pfStreet === 'river') {
+          return {
+            key: 'river_overfold',
+            title: 'Over-Folding Facing River Bets',
+            rule: `Facing a ${pfBetPct}% pot river bet, defend strong made hands (sets, two pair, flushes) and unblocked bluff-catchers rather than over-folding.`
+          };
+        }
+        if (pfStreet === 'turn') {
+          return {
+            key: 'turn_overfold',
+            title: 'Over-Folding Facing Turn Barrels',
+            rule: `Defend top pairs, two-pair+, and strong draws against ${pfBetPct}% pot turn barrels instead of giving up too much equity.`
+          };
+        }
+        if (pfBetPct >= 55) {
+          return {
+            key: 'flop_overfold_big',
+            title: 'Over-Folding Facing Large Flop Bets',
+            rule: 'Against 75% pot flop c-bets (MDF 57%), continue strong pairs, live draws, and flush-blocker combos instead of folding out equity.'
+          };
+        }
         return {
           key: 'flop_overfold',
-          title: 'Over-Folding Facing Flop C-Bets',
+          title: 'Over-Folding Facing Small Flop C-Bets',
           rule: 'Defend wide vs small 33% c-bets (MDF 75%) with pairs, gutshots, and backdoors; check-call most top pairs.'
         };
       }
       if (userAction === 'call' && optAct === 'fold') {
+        if (pfStreet === 'river') {
+          return {
+            key: 'river_overcall',
+            title: 'Over-Calling Polar River Bets',
+            rule: `Facing a polar ${pfBetPct}% pot river bet, fold weak pairs and hands holding bad blockers (e.g. blocking villain's missed draws).`
+          };
+        }
+        if (pfStreet === 'turn') {
+          return {
+            key: 'turn_overcall',
+            title: 'Over-Calling Large Turn Barrels',
+            rule: 'With only one card to come, fold weak pocket pairs, 4-out gutshots, and crushed bluff-catchers against large turn barrels.'
+          };
+        }
         return {
           key: 'flop_overcall',
-          title: 'Over-Calling Large Flop Bets',
-          rule: 'Tighten up facing 75% pot bets (MDF 57%) — fold pure air and weak unpaired hands without strong draws.'
+          title: 'Over-Calling Facing Flop C-Bets',
+          rule: 'Tighten up against big flop bets or strong 3-bet ranges — fold pure air and weak unpaired hands without clean draws or blockers.'
+        };
+      }
+      if (pfStreet === 'river') {
+        return {
+          key: 'river_raise',
+          title: 'River Raise / Jam Selection & Sizing',
+          rule: 'On the river, jam all-in or raise with the true nuts (nut flushes, top straights) and sparse blocker bluffs; call down with sets, baby flushes, and bluff-catchers.'
+        };
+      }
+      if (pfStreet === 'turn') {
+        return {
+          key: 'turn_raise',
+          title: 'Turn Raise Selection & Sizing',
+          rule: 'Facing turn barrels, keep raising ranges very tight and polarized — mostly call with one-pair hands and two pair.'
         };
       }
       return {
-        key: 'flop_xr',
-        title: 'Check-Raise Selection & Sizing',
-        rule: 'Check-raise polarized (~3.2–4x) with sets, two pair, and combo draws; call most medium/top one-pair hands.'
+        key: pfHeroIP ? 'flop_ip_raise' : 'flop_xr',
+        title: pfHeroIP ? 'IP Raise Selection & Sizing' : 'Check-Raise Selection & Sizing',
+        rule: pfHeroIP
+          ? 'In position facing a flop c-bet, float wide and slow-play most strong hands rather than over-raising into villain\'s range.'
+          : 'Check-raise polarized (~3.2–4x) with sets, two pair, and combo draws; call most medium/top one-pair hands.'
+      };
+    }
+
+    if (pfStreet === 'river') {
+      if (userAction === 'bet' && optAct === 'bet') {
+        return {
+          key: 'river_bet_size',
+          title: 'River Bet Sizing Adjustment',
+          rule: 'Size thin one-pair value around ~50% pot and polarized nuts + missed-draw bluffs around ~100% pot on the river.'
+        };
+      }
+      if (userAction === 'bet' && optAct === 'call') {
+        return {
+          key: 'river_overbet',
+          title: 'Over-Betting River Showdown Value',
+          rule: 'Check back medium/weak pairs and Ace-high on the river — polarize your river bets to strong value and zero-SDV bluffs.'
+        };
+      }
+      return {
+        key: 'river_missed_val',
+        title: 'Missing River Value Bets or Bluffs',
+        rule: 'Value bet strong top pairs/two-pair+ cleanly on the river, balanced with unblocked busted draws that cannot win at showdown.'
+      };
+    }
+
+    if (pfStreet === 'turn') {
+      if (userAction === 'bet' && optAct === 'bet') {
+        return {
+          key: 'turn_barrel_size',
+          title: 'Turn Barrel Sizing Adjustment',
+          rule: 'On SRP turns, favor polarized ~100% pot barrels (or ~50% at low SPR in 3-bet pots to set up a clean river jam).'
+        };
+      }
+      if (userAction === 'bet' && optAct === 'call') {
+        return {
+          key: 'turn_overbarrel',
+          title: 'Over-Barreling Turn Check-Back Hands',
+          rule: 'Check back medium pairs and vulnerable one-pair hands on the turn (especially when flushes or overcards arrive) instead of auto-barreling.'
+        };
+      }
+      return {
+        key: 'turn_missed_barrel',
+        title: 'Missing Profitable Turn Barrels / Probes',
+        rule: 'Continue barreling strong value and high-equity draws on favorable turns, and probe OOP when the flop checks through.'
       };
     }
 
@@ -5613,7 +5841,7 @@
       return {
         key: 'flop_overcbet',
         title: 'Over-C-Betting High-Check Textures',
-        rule: 'Check back more on monotone flops (without flush blockers), low connected boards (765), and medium showdown pairs.'
+        rule: 'Check back more on monotone flops (without flush blockers), low connected boards (765/874), and medium showdown pairs.'
       };
     }
     return {
@@ -5752,7 +5980,7 @@
         </div>
       </div>` : '';
 
-    const modelFoot = `<div style="font-size:11px;color:var(--muted-foreground,#71717a);line-height:1.4">Scores &amp; EV losses are computed from the trainer's curated heuristic ranges and sizing model (not external solver exports).</div>`;
+    const modelFoot = `<div style="font-size:11px;color:var(--muted-foreground,#71717a);line-height:1.4">Postflop drills are graded against exact pre-solved CFR trees (intermediate slider sizes are interpolated); preflop &amp; offline fallback spots use the trainer's calibrated GTO model.</div>`;
     body.innerHTML = kpiHtml + catHtml + leaksHtml + missesHtml + modelFoot;
 
     body.querySelectorAll('[data-replay-idx]').forEach(btn => {
@@ -5833,6 +6061,7 @@
     let evLoss = Math.max(0, +(curve.maxEv - userEv).toFixed(2));
 
     let chosenFreq = 0;
+    const sRaises = state.heroEval.solverRaises;
     if (state.selectedAction === 'fold') chosenFreq = mix.fold || 0;
     else if (state.selectedAction === 'call') chosenFreq = mix.call || 0;
     else {
@@ -5840,23 +6069,39 @@
         const midSz = ((s.smallPct || 33) + (s.bigPct || 75)) / 2;
         chosenFreq = state.sliderVal <= midSz ? (mix.small || 0) : (mix.big || 0);
         if (chosenFreq === 0 && (mix.small + mix.big) > 0) chosenFreq = Math.min(25, mix.small + mix.big);
+      } else if (s.facingBet > 0 && sRaises && sRaises.length >= 2) {
+        const midR = (sRaises[0].size + sRaises[1].size) / 2;
+        chosenFreq = state.sliderVal >= midR ? (sRaises[1].p || 0) : (sRaises[0].p || 0);
       } else {
         chosenFreq = mix.big || 0;
       }
     }
 
+    const isExact = !!state.heroEval.isSolverExact;
+    const exactBetPts = curve.points.filter(p => p.action === 'bet' && p.isExact);
+    const userIsEstimated = isExact && state.selectedAction === 'bet' &&
+      !exactBetPts.some(p => Math.abs(p.sizeVal - state.sliderVal) <= (s.sizeUnit === 'pct' ? 2 : 0.6));
+
     let sizingDeltaNote = '';
     if (state.selectedAction === 'call' && s.category === 'open' && !s.isSbComplete) {
       sizingDeltaNote = 'Open-limping (calling 1bb) gives up fold equity and invites cheap multiway pots — raise or fold instead.';
     } else if (state.selectedAction === 'bet' && (mix.big + mix.small) >= 25) {
-      const optSz = state.heroEval.optSize;
+      const optSz = (optPt && optPt.action === 'bet') ? optPt.sizeVal : state.heroEval.optSize;
       const diff = state.sliderVal - optSz;
       const tol = s.sizeUnit === 'pct' ? 12 : (s.sizeUnit === 'xr_bb' ? 1.5 : 0.6);
-      if (Math.abs(diff) <= tol && chosenFreq >= 25) {
-        evLoss = Math.min(evLoss, 0.03);
+      const smPct = s.smallPct || 33, bgPct = s.bigPct || 75;
+      if (Math.abs(diff) <= tol && chosenFreq >= 25 && !userIsEstimated) {
+        if (!isExact) evLoss = Math.min(evLoss, 0.03);
         sizingDeltaNote = `Spot-on sizing (${s.sizeUnit === 'pct' ? state.sliderVal + '%' : state.sliderVal.toFixed(1) + 'bb'} vs target ${s.sizeUnit === 'pct' ? optSz + '%' : optSz + 'bb'}).`;
-      } else if (s.sizeUnit === 'pct' && (mix.big || 0) >= 25 && (mix.small || 0) >= 25 && state.sliderVal >= 25 && state.sliderVal <= 80) {
-        sizingDeltaNote = `Mixed sizing spot (${state.sliderVal}% pot — model blends small ~33% and large ~${s.optimalSize}%, intermediate size is a modeled estimate).`;
+      } else if (!userIsEstimated && chosenFreq >= 25) {
+        const uStr = s.sizeUnit === 'pct' ? `${state.sliderVal}%` : `${state.sliderVal.toFixed(1)}bb`;
+        sizingDeltaNote = `In-mix sizing (${uStr} is played ${chosenFreq}% here alongside ${optPt.label}).`;
+      } else if (userIsEstimated && exactBetPts.length) {
+        const solvedList = exactBetPts.map(p => p.label).join(' & ');
+        const uStr = s.sizeUnit === 'pct' ? `${state.sliderVal}% pot` : `${state.sliderVal.toFixed(1)}bb`;
+        sizingDeltaNote = `${uStr} wasn't a direct solver tree size (solver evaluated ${solvedList}) — EV shown is interpolated against target ${optPt.label}.`;
+      } else if (s.sizeUnit === 'pct' && (mix.big || 0) >= 25 && (mix.small || 0) >= 25 && state.sliderVal >= smPct && state.sliderVal <= bgPct) {
+        sizingDeltaNote = `Mixed sizing spot (${state.sliderVal}% pot — blends ${smPct}% and ${bgPct}% pot; intermediate size is interpolated).`;
       } else if (diff > tol) {
         sizingDeltaNote = `Oversized (${s.sizeUnit === 'pct' ? state.sliderVal + '% vs ~' + optSz + '% pot' : state.sliderVal.toFixed(1) + 'bb vs ~' + optSz + 'bb'}) — folds out worse hands and risks more against raises.`;
       } else if (diff < -tol) {
@@ -5906,7 +6151,7 @@
 
     populateBreakdownPanel({
       curve, userAction: state.selectedAction, userSizeVal: state.sliderVal,
-      userEv, evLoss, isSolution: false, isGood, isClose, sizingDeltaNote
+      userEv, evLoss, isSolution: false, isGood, isClose, sizingDeltaNote, userIsEstimated
     });
   }
 
